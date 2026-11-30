@@ -166,7 +166,7 @@ export const WEDGE = { MIN: 3, SHIELD: 1.5, PUSH: 340 };
 export const SHIELDED = new Set(['ritter', 'roemer']);
 // Römer-Aufwertung (18.11.): Schildstoß (attack) und Scutum gegen Nahkampf von vorn (hurt), nur für Blockmitglieder
 // (u.form, bleibt beim Sturmangriff gesetzt; formOn ist dann schon aus). Verstreute Römer bekommen beides nicht (rom-1).
-export const SHOVE = { CD: 4, MUL: 1.3, PUSH: 150, STUN: .5, MAXM: 4, FRONT: .9 };
+export const SHOVE = { CD: 4, MUL: 1.3, PUSH: 150, STUN: .5, MAXM: 4, FRONT: .75 };
 const WALL_MELEE = .65;   // Schildwall: Pfeile und Schwerter × 0,65 (hurt)
 export const GROUP_USERS = new Set(['wolf', 'biene', 'krieger', 'ritter', 'soldat']);
 GROUP_USERS.add('bueffel');   // Task 5: Herde (abilities.HERD, Gruppe bis HERD.R = 60 px)
@@ -211,7 +211,9 @@ export function hurt(world, v, a, kind, src, dot = false) {
     if (v.wall && (kind === 'arrow' || kind === 'melee')) m *= WALL_MELEE;
   }
   // Römer (18.11., Wunsch Silas): das Scutum hält auch Schwerthiebe von vorn (Blickrichtung) ab, ×SHOVE.FRONT
-  if (t === 'roemer' && v.form && kind === 'melee' && src && (src.x - v.x) * v.fx + (src.y - v.y) * v.fy > 0) m *= SHOVE.FRONT;
+  // Buff 28.11. (Silas: "Römer brauchen dringend einen Buff"): FRONT 0,9 → 0,75. Reiter-Stöße hält das Scutum nicht
+  // (der Reiter bleibt Konter, reiter > roemer).
+  if (t === 'roemer' && v.form && kind === 'melee' && src && src.type !== 'reiter' && (src.x - v.x) * v.fx + (src.y - v.y) * v.fy > 0) m *= SHOVE.FRONT;
   if (t === 'panzer') m *= kind === 'bullet' ? .25 : kind === 'arrow' ? .2 : kind === 'melee' ? .7 : kind === 'rocket' ? 1.6 : isFire(kind) ? .6 : .8;
   if (t === 'heli') m *= kind === 'rocket' ? HELI.ROCKET : kind === 'bullet' ? HELI.BULLET : kind === 'melee' ? HELI.MELEE : 1;
   if (t === 'jet' || t === 'bomber' || t === 'kampfdrohne') m *= AIR_ARMOR[t][kind] ?? 1;

@@ -48,7 +48,7 @@ export const VERSIONS = {
   v1czg68b: { until: '2026-11-20' },   // Luft gegen Nahkampf: Steinwurf der Nahkämpfer, Sturzflug des Flugsauriers (140 LP), Wald schützt gegen oben (20.11.)
   v1fmudb2: { until: '2026-11-22' },   // Geröll aus zerschlagenen Mauern, Krater aus Explosionen, beide mit Deckung (20.11.)
   v17rcsjn: { until: '2026-11-25' },   // Römer jagen Fliehende: flieht der nächste Gegner, löst sich der Block auf (22.11.)
-  v12p1es8: { until: '2026-11-28' },   // Sanitäter, Trommler, Schamanin, Schrauber-Drohne fliehen nur vor Gegnern, die kein eigener Kämpfer deckt (25.11.)
+  v12p1es8: { until: '2026-11-30' },   // Sanitäter, Trommler, Schamanin, Schrauber-Drohne fliehen nur vor Gegnern, die kein eigener Kämpfer deckt (25.11.)
   v1w1m2fe: { until: null },   // Römer-Buff: Schaden 15 → 17, Scutum hält 25 % statt 10 % der Schwerthiebe von vorn, nicht gegen Reiter (28.11.)
 };
 const VER_RE = /^v[0-9a-z]{1,12}$/;

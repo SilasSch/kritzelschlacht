@@ -12,6 +12,7 @@ import { createStats } from './stats.js';
 import { snapshotBattle, restoreBattle, mirrorBattle, createBatch, resetFight } from './battle.js';
 import { createRenderer } from './render/renderer.js';
 import { createAudio, DEFAULT_VOLUME } from './audio.js';
+import { createMusic, DEFAULT_MUSIC } from './music.js';   // Hintergrundmusik (25.12.)
 import { hurt, blast } from './combat.js';
 import { createUI } from './ui.js';
 import { createBenchHud } from './benchhud.js';
@@ -86,6 +87,10 @@ const audio = createAudio();
 audio.muted = !!save.muted;
 audio.setVolume(typeof save.volume === 'number' ? save.volume : DEFAULT_VOLUME);
 audio.bindUI(document);
+const music = createMusic();
+music.setVolume(typeof save.music === 'number' ? save.music : DEFAULT_MUSIC);
+music.setOn(!save.muted);
+audio.onReady = (ctx, out, busy) => music.attach(ctx, out, busy);
 
 const pointer = { x: -999, y: -999, inside: false, erasing: false };
 let stroke = null, undoStack = [], sandSave = null, snap = null, battleKeep = null;
@@ -145,11 +150,17 @@ const game = {
   },
   cycleSpeed() { game.speed = game.speed === 1 ? 2 : game.speed === 2 ? 4 : 1; ui.updateControls(); },
   toggleSlow() { game.slow = !game.slow; ui.updateControls(); },
-  toggleMute() { audio.init(); save.muted = !save.muted; audio.muted = save.muted; persist(); ui.updateControls(); },
+  toggleMute() { audio.init(); save.muted = !save.muted; audio.muted = save.muted; music.setOn(!save.muted); persist(); ui.updateControls(); },
   // Lautstärke 0..1 (Regler am Ton-Knopf); ein Regler über 0 hebt die Stummschaltung auf
   setVolume(v) {
     audio.init(); audio.setVolume(v); save.volume = audio.volume;
-    if (save.muted && v > 0) { save.muted = false; audio.muted = false; ui.updateControls(); }
+    if (save.muted && v > 0) { save.muted = false; audio.muted = false; music.setOn(true); ui.updateControls(); }
+    persist();
+  },
+  // Musik 0..1 (zweiter Regler am Ton-Knopf), 0 = ohne Musik
+  setMusic(v) {
+    audio.init(); music.setVolume(v); save.music = music.volume;
+    if (save.muted && v > 0) { save.muted = false; audio.muted = false; music.setOn(true); ui.updateControls(); }
     persist();
   },
 
@@ -1120,6 +1131,7 @@ const team = createTeamUI({ game, world, ui, audio, onlineFight, clearWorld, und
 function drainEvents() {
   const ev = world.events;
   renderer.consume(ev);        // Gelände-Änderungen und Effekte (fx.js, mit Budget je Bild)
+  music.onEvents(ev, performance.now() / 1000);   // Sandkasten: wird gerade gekämpft?
   audio.onEvents(ev, cam, game.slow);   // Töne mit Stereo nach Bildlage; Zeitlupe klingt tiefer
   for (let i = 0; i < ev.length; i++) {
     const e = ev[i];
@@ -1180,6 +1192,7 @@ if (fpsBox) { fpsBox.className = 'fps'; fpsBox.textContent = '… fps'; host.app
 function frame(now) {
   // Kontext verloren (glguard.js): nicht rechnen und nicht zeichnen, bis er zurück ist
   if (gl.lost) { last = now; requestAnimationFrame(frame); return; }
+  music.update(game, now / 1000);
   if (game.replayState) {
     const dt = Math.min(.05, Math.max(0, (now - last) / 1000)); last = now;
     replayFrame(dt);
@@ -1282,7 +1295,7 @@ if (typeof ResizeObserver === 'function') new ResizeObserver(queueResize).observ
 // Container und Mischung, Deckel, Wackeln, Decals, Rauchdrift; fire: Flammenstrahl- und Brand-Partikel).
 if (new URLSearchParams(location.search).has('debug')) {
   window.__kritzel = {
-    world, cam, renderer, fx: renderer.fx, game, ui, audio, actions, bench: bench.start,
+    world, cam, renderer, fx: renderer.fx, game, ui, audio, music, actions, bench: bench.start,
     // Schlacht-Modus: enterBattle(), startBattle(), runBatch(n, seed) (Promise), retryBattle(), editBattle(); armyPoints();
     // place(type, n, x0, y0, x1, y1, team) wie placeRect (Anteile von W und H)
     enterBattle, startBattle, runBatch, retryBattle, editBattle, cancelBatch, armyPoints: () => armyPoints(world),

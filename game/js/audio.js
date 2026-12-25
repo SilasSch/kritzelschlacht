@@ -139,6 +139,7 @@ export function createAudio() {
   }
 
   const audio = {
+    onReady: null,   // (ctx, ausgang, stimmen()) einmal nach dem Aufbau: hier hängt sich die Musik ein (music.js)
     muted: false,
     volume: DEFAULT_VOLUME,
     init() {
@@ -146,6 +147,7 @@ export function createAudio() {
         try {
           AC = new (window.AudioContext || window.webkitAudioContext)();
           build();
+          if (audio.onReady) audio.onReady(AC, master, () => { const t = AC.currentTime; let n = 0; for (const e of ends) if (e > t) n++; return n; });
         } catch (e) { AC = null; }
       }
       if (AC && !visBound && typeof document !== 'undefined') {

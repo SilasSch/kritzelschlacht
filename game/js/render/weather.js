@@ -1,7 +1,7 @@
 // Wetter-Darstellung (Regen-Überarbeitung 25.11.): Regen als gekritzelte Striche statt des CSS-Streifenmusters.
 // createWeather({ app, scene }) hängt zwei Ebenen an: Spritzer am Boden (in der Szene, bleiben beim Schwenken liegen)
 // und fallende Striche plus leichte Abdunklung über dem Bild (Bildschirm-Raum, Kosten unabhängig vom Zoom).
-//   frame(world, cam, t)  pro Bild nach dem Setzen der Kamera; world.weather (null | 'regen' | 'nebel')
+//   frame(world, cam, t)  pro Bild nach dem Setzen der Kamera; nur bei world.weather === 'regen' (Nebel: fog.js)
 //   style  'auto' (Standard) | 'strich' | 'tropfen'. Auto nach Ära der Einheiten auf dem Feld (Silas 25.11.):
 //          Modern und Schrott: Bleistift-Striche; Armee, Mythisch, Tiere, Urzeit: gemalte Tropfen. Beim Wechsel
 //          bekommen nur neu fallende Tropfen den neuen Stil, das Bild springt nicht.

@@ -1298,6 +1298,7 @@ const EN = {
   "Ton (M)": "Sound (M)",
   "Ton an oder aus": "Sound on or off",
   "Lautstärke": "Volume",
+  "Musik": "Music",
   "Alles leeren": "Clear everything",
   "Sprache: Deutsch / English": "Language: Deutsch / English",
   "Sprache wechseln": "Switch language",

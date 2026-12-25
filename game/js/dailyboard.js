@@ -49,7 +49,7 @@ export const VERSIONS = {
   v1fmudb2: { until: '2026-11-22' },   // Geröll aus zerschlagenen Mauern, Krater aus Explosionen, beide mit Deckung (20.11.)
   v17rcsjn: { until: '2026-11-25' },   // Römer jagen Fliehende: flieht der nächste Gegner, löst sich der Block auf (22.11.)
   v12p1es8: { until: '2026-11-30' },   // Sanitäter, Trommler, Schamanin, Schrauber-Drohne fliehen nur vor Gegnern, die kein eigener Kämpfer deckt (25.11.)
-  v1w1m2fe: { until: '2026-12-25' },   // Römer-Buff: Schaden 15 → 17, Scutum hält 25 % statt 10 % der Schwerthiebe von vorn, nicht gegen Reiter (28.11.)
+  v1w1m2fe: { until: '2026-12-26' },   // Römer-Buff: Schaden 15 → 17, Scutum hält 25 % statt 10 % der Schwerthiebe von vorn, nicht gegen Reiter (28.11.)
   v1vyxe0d: { until: null },   // Gemischte Armeen angeglichen: Werte vieler Einheiten, Wurf ohne Eigenbeschuss, Felsbrocken trifft Tiefflieger (25.12.)
 };
 const VER_RE = /^v[0-9a-z]{1,12}$/;

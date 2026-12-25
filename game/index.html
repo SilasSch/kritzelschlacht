@@ -468,17 +468,12 @@ body.show-keys #bKeys{background:var(--sel);border-color:var(--selb)}
 .mini.del.sure{border-color:#d8433b;color:#d8433b}
 
 /* Wetter (25.11.) */
-.wx{position:absolute;inset:0;pointer-events:none;opacity:0;transition:opacity .6s}
-.wx.nebel{opacity:1;background:radial-gradient(ellipse at 30% 40%,rgba(255,255,255,.55),rgba(255,255,255,0) 55%),radial-gradient(ellipse at 75% 65%,rgba(255,255,255,.5),rgba(255,255,255,0) 50%),rgba(235,238,244,.35);animation:wxfog 14s ease-in-out infinite alternate}
-@keyframes wxfog{to{background-position:60px -20px,-40px 30px,0 0}}
-@media (prefers-reduced-motion:reduce){.wx{animation:none!important}}
 #bWeather.on{background:var(--sel)}
 </style>
 </head>
 <body>
 <div id="app">
   <canvas id="cv" aria-label="Schlachtfeld: hier Einheiten malen"></canvas>
-  <div class="wx" id="wx" aria-hidden="true"></div><!-- Wetter (25.11.): Regen und Nebel über dem Feld -->
   <div class="hud">
     <div class="top">
       <div class="logo" aria-label="Kritzelschlacht">Kritzel<span>schlacht</span></div>

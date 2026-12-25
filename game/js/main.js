@@ -549,8 +549,6 @@ game.cycleWeather = () => {
   ui.toast(WEATHER_D[game.weather]);
 };
 document.getElementById('bWeather').onclick = () => game.cycleWeather();
-const wxBox = document.getElementById('wx');
-let wxShown = undefined;
 
 /* ---------- Replay (Audit 18.11.) ---------- */
 // Jeder Kampf beginnt mit resetFight (battle.js) aus einem Schnappschuss und einer Saat; danach ist er deterministisch.
@@ -1220,7 +1218,6 @@ function frame(now) {
   });
   if (intro) { intro.t += realDt; if (!introCam(cam, intro.target, intro.t)) intro = null; }   // Gegner vorstellen
   if (!(m && m.phase !== 'plan') && !(bt && bt.phase !== 'plan')) applyWeather();   // Wetter: nur in der Planung umstellen
-  if (wxBox && wxShown !== world.weather) { wxShown = world.weather; wxBox.className = 'wx' + (world.weather ? ' ' + world.weather : ''); }
   tplUI.sync();      // Armee-Vorlagen: Knöpfe nur in der Planung
   palFold?.sync(game);   // Malleiste: im Kampf und beim Malen weggeklappt (ui/palfold.js)
   hotseat.frame();   // Hotseat (Audit 18.11.): versteckte Seite, Deckkarten

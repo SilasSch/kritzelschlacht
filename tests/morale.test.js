@@ -52,7 +52,7 @@ test('Flucht ab 25 %: rennt weg, schneller als sonst, ohne zuzuschlagen', () => 
 
 test('über 25 % keine Flucht', () => {
   const w = mkWorld(), u = spawn(w, 'krieger', 600, 400, 'blau');
-  u.hp = 17;   // über 25 % (auch mit 64 LP)
+  u.hp = UNITS.krieger.hp * .25 + 1;   // knapp über 25 %
   allies(w, 200, 700);
   dummy(w, 'krieger', 630, 400);
   run(w, .3);

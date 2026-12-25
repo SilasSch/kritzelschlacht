@@ -22,7 +22,7 @@ test('jede Einheit hat eine Karte', () => {
 });
 
 test('Werte: das Maximum aller Einheiten ergibt 1, mehr ist mehr', () => {
-  assert.equal(unitCard('panzer').stats.hp, 1);
+  assert.equal(unitCard('rex').stats.hp, 1);   // 25.12.: der T-Rex (1200) vor Panzer und Mega-Mech
   assert.equal(unitCard('sniper').stats.range, 1);   // 456 px seit Nachtrag 4 (#36), vor dem Mörser (420)
   assert.equal(unitCard('jet').stats.speed, 1);   // 18.11.: der Kampfjet (230) vor der Biene (135)
   assert.equal(unitCard('drache').stats.cost, 1);

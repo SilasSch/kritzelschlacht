@@ -197,7 +197,7 @@ test('Lava brennt am Boden, nicht in der Luft; Wasser bremst', () => {
   const g = spawn(w, 'soldat', 300, 300, 'blau'), a = spawn(w, 'soldat', 330, 300, 'blau');
   a.state = 'air'; a.z = 100; a.vz = 0;
   integrate(w, .1);
-  assert.ok(g.hp < 55 && Math.abs(g.hp - 54) < 1e-9); assert.equal(a.hp, 55);
+  assert.ok(Math.abs(g.hp - (g.T.hp - 1)) < 1e-9); assert.equal(a.hp, a.T.hp);
   const s = spawn(w, 'soldat', 700, 300, 'blau'); s.mx = 50;
   integrate(w, .1); assert.ok(Math.abs(s.x - 702) < 1e-9);
 });

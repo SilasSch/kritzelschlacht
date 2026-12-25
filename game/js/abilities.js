@@ -321,6 +321,55 @@ function grenadeStart(world, u) {
   u.swingT = .25;   // Wurfbewegung (rig.js)
 }
 
+/* ---------- Wurf ohne Eigenbeschuss (Grenadier, Zyklop) ---------- */
+// Gemischte Armeen (25.12.): die Werfer zielten auf den nächsten Gegner, also mitten ins Handgemenge, und 43–44 % ihres
+// Schadens traf die eigene Front. (Beim Mörser senkte dieselbe Regel den Eigenbeschuss nicht, er zielt wie bisher.)
+// Jetzt suchen sie, wenn am Ziel Eigene stehen, unter höchstens CAND
+// Gegnern in Reichweite die Stelle mit den meisten Feinden und wenigsten Eigenen (ein Eigener wiegt OWN Feinde auf).
+// Lohnt sich keine, warten sie HOLD s. Unter NEAR px wehren sie sich wie bisher. Auf Flieger werfen Grenadiere
+// weiter; der Felsbrocken reicht nur bis LOW_Z, über Hochfliegern sucht der Zyklop also ein anderes Ziel oder wartet.
+export const LOB = { CAND: 10, OWN: 1.5, HOLD: .35, NEAR: 70, PAD: 24, LOW_Z: 30 };
+// kann der Brocken v nicht treffen? (combat.landBoulder, AIRBOMB_TOP)
+const tooHigh = v => v.T.fly && v.z > LOB.LOW_Z;
+let LB_W = null, LB_U = null, LB_F = null, LB_X = 0, LB_Y = 0, LB_R = 0, LB_FOE = 0, LB_OWN = 0;
+const LB_C = [];
+function lobCount(v) {
+  const own = factionOf(LB_W, v) === LB_F, dx = v.x - LB_X, dy = v.y - LB_Y, r = LB_R + v.T.r + (own ? LOB.PAD : 0);
+  if (tooHigh(v) || dx * dx + dy * dy > r * r) return;
+  if (own) LB_OWN++; else LB_FOE++;
+}
+function lobScore(world, x, y) {
+  LB_X = x; LB_Y = y; LB_FOE = 0; LB_OWN = 0;
+  query(world, x, y, LB_R + MAX_R + LOB.PAD, lobCount);
+  return LB_FOE - LOB.OWN * LB_OWN;
+}
+function lobCand(v) {
+  if (tooHigh(v) || factionOf(LB_W, v) === LB_F || (v.hidden && unseen(LB_U, v))) return;
+  const dx = v.x - LB_U.x, dy = v.y - LB_U.y, d = dx * dx + dy * dy, r = LB_U.T.range + LB_U.T.r + v.T.r;
+  if (d <= r * r && d >= LOB.NEAR * LOB.NEAR) LB_C.push(v);
+}
+// Ziel für den Wurf auf t (Abstand d), null: warten
+export function lobTarget(world, u, t, d) {
+  const high = u.type === 'zyklop' && tooHigh(t);
+  if (!high && (d < LOB.NEAR || t.T.fly)) return t;
+  LB_W = world; LB_U = u; LB_F = factionOf(world, u); LB_R = u.T.splash;
+  let best = t, bs = high ? 0 : lobScore(world, t.x, t.y);
+  if (high || LB_OWN > 0) {
+    LB_C.length = 0;
+    query(world, u.x, u.y, u.T.range + u.T.r + MAX_R, lobCand);
+    const st = Math.max(1, LB_C.length / LOB.CAND);
+    for (let i = 0; i < LB_C.length; i += st) {
+      const v = LB_C[i | 0], s = lobScore(world, v.x, v.y);
+      if (s > bs) { bs = s; best = v; }
+    }
+    LB_C.length = 0;
+    if (bs <= 0) best = null;
+  }
+  LB_W = null; LB_U = null; LB_F = null;
+  if (best && best !== t) faceTo(u, best.x, best.y);
+  return best;
+}
+
 /* ---------- Mörser: Sperrfeuer ---------- */
 // N Mörsergranaten im Abstand GAP s, jede auf einen Zufallspunkt bis SPREAD px um das Ziel (es wird verfolgt), mit
 // Schaden und Splash des Mörsers (treffen auch Eigene). Nur auf Bodenziele ab MIN_D px (Mindestabstand) und mit mehr

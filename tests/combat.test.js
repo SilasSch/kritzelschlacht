@@ -187,12 +187,12 @@ test('Timer: think lässt fireT wachsen, swingT und hitT sinken bis 0', () => {
 });
 
 // Nachtrag 4 (#37): Bienengift
-test('Bienengift: ein Stich, Biene weg, das Ziel verliert 3 s lang Leben (5/s), frischt auf statt zu stapeln', async () => {
+test('Bienengift: ein Stich, Biene weg, das Ziel verliert 3 s lang Leben (4/s), frischt auf statt zu stapeln', async () => {
   const { createWorld, spawn, rebuildHash } = await import('../game/js/world.js');
   const { attack, think, POISON, hurt } = await import('../game/js/combat.js');
   const { isFire } = await import('../game/js/abilities.js');
   const { UNITS } = await import('../game/js/data.js');
-  assert.deepEqual(POISON, { DPS: 5, T: 3 });
+  assert.deepEqual(POISON, { DPS: 4, T: 3 });
   assert.equal(isFire('poison'), false, 'Gift ist kein Feuer');
   assert.equal(UNITS.biene.cost, 1);   // Wunsch Silas 18.11.: mindestens 1 Punkt, dafür stärker
   const w = createWorld(1400, 800, 5); w.teamMode = true;
@@ -279,7 +279,7 @@ test('Fix-Runde 1: einzelner Sanitäter 10 s lang immer volle Heilung; kein Gift
   assert.ok(!e.alive); assert.equal(b.stingTg, null);
 });
 
-test('Explosionen: großer Boss am Rand (R + MAX_R), Steilfeuer unverändert, Felsen ignoriert Flieger (#87)', async () => {
+test('Explosionen: großer Boss am Rand (R + MAX_R), Steilfeuer unverändert, Felsen trifft nur Tiefflieger (#87, 25.12.)', async () => {
   const { createWorld, spawn, rebuildHash } = await import('../game/js/world.js');
   const { blast, stepProjectiles } = await import('../game/js/combat.js');
   const { UNITS } = await import('../game/js/data.js');
@@ -301,15 +301,17 @@ test('Explosionen: großer Boss am Rand (R + MAX_R), Steilfeuer unverändert, Fe
   stepProjectiles(w1, .05);
   assert.ok(jet.hp < hpJet, 'Steilfeuer trifft weiterhin auch Flieger über dem Einschlag');
   assert.ok(g.hp < hpG, 'Bodentruppe von Granate getroffen');
-  // Felsen (boulder) trifft keine Flieger
+  // Felsen (boulder) trifft Bodentruppen und Tiefflieger bis AIRBOMB_TOP, keine Hochflieger
   const w2 = createWorld(1400, 800, 7); w2.teamMode = true;
   const s2 = spawn(w2, 'zyklop', 400, 400, 'blau');
   const bee = spawn(w2, 'biene', 500, 400, 'rot');
   const k = spawn(w2, 'krieger', 500, 400, 'rot');
-  const hpBee = bee.hp, hpK = k.hp;
+  const dr = spawn(w2, 'drache', 500, 400, 'rot'); dr.z = 60; bee.z = 14;
+  const hpBee = bee.hp, hpK = k.hp, hpDr = dr.hp;
   rebuildHash(w2);
   w2.proj.push({ kind: 'boulder', x: 500, y: 400, x0: 400, y0: 400, x1: 500, y1: 400, t: .99, dur: 1, arc: true, h: 40, dmg: 30, R: 34, src: s2, f: 'blau', tg: null });
   stepProjectiles(w2, .05);
-  assert.equal(bee.hp, hpBee, 'Felsen ignoriert fliegende Biene');
+  assert.ok(bee.hp < hpBee, 'Felsen trifft die tief fliegende Biene');
+  assert.equal(dr.hp, hpDr, 'Felsen erreicht den Drachen oben nicht');
   assert.ok(k.hp < hpK, 'Felsen trifft Bodentruppe');
 });

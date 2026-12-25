@@ -4,109 +4,112 @@ export const HASH_CELL = 40;
 export const PATH_RECHECK = .25;   // s zwischen zwei Linienprüfungen der Wegfindung je Einheit (combat.think)
 
 export const UNITS = {
+  // Gemischte Armeen (25.12., Wunsch Silas: gleiche Punkte sollen sich knapp anfühlen): Werte vieler Einheiten nach
+  // tools/mixlab.mjs angeglichen. Zu stark in Mischungen waren u. a. Reiter, Schütze, MG, Drache, Teslaspule, Bienen, Bär,
+  // zu schwach Krieger, Zyklop, Kuppel, T-Rex, Elefant, Bomber. Zahlen in älteren Kommentaren unten sind der Stand davor.
   // Balance 18.11. (Wünsche aus dem Spiel, Kosten-Nutzen-Messung): Magier Kosten 5 → 8 (Wunsch: deutlich teurer), Ritter LP 200 → 190 und Kosten 4,5 →
   // 4,75, Sanitäter Heilung 10 → 12 und Reichweite 90 → 140 (vorher floh er vor jedem Nahkampf, bevor er heilen konnte),
   // Vampir Kosten 8 → 7, Phönix Kosten 9,25 → 8,5 (hält den Konter phoenix > vampir), Gorilla Schaden 18 → 22. Wo der
   // Lösungsplan einer Mission dadurch teurer wurde, steigt par (und bei ga-5, vamp-1 das Budget) um genau diese Differenz.
-  krieger:{n:'Krieger',cat:'armee',col:'#5b8def',r:9,hp:64,dmg:12,range:3,speed:52,cd:.8,cost:2,mass:1,d:'Marschiert in Reihe und umzingelt Gegner. Treffer von hinten machen +35 %.'},
-  schuetze:{n:'Schütze',cat:'armee',col:'#6cc067',r:9,hp:40,dmg:12,range:210,speed:44,cd:1.2,cost:2.5,mass:1,d:'Schießt Pfeile und weicht Nahkämpfern aus.'},
+  krieger:{n:'Krieger',cat:'armee',col:'#5b8def',r:9,hp:69,dmg:12,range:3,speed:52,cd:.8,cost:2,mass:1,d:'Marschiert in Reihe und umzingelt Gegner. Treffer von hinten machen +35 %.'},
+  schuetze:{n:'Schütze',cat:'armee',col:'#6cc067',r:9,hp:38,dmg:11,range:210,speed:44,cd:1.2,cost:2.5,mass:1,d:'Schießt Pfeile und weicht Nahkämpfern aus.'},
   ritter:{n:'Ritter',cat:'armee',col:'#b4bcc8',r:11,hp:190,dmg:20,range:3,speed:34,cd:1.05,cost:4.75,mass:2,d:'Ab 3 Rittern Schildwall: kaum Schaden durch Pfeile und Schwerter. Stark gegen Krieger, Schützen und Reiter. Bienenschwärme, Scharfschützen, Bomben und Feuer setzen ihm zu.'},
-  grenadier:{n:'Grenadier',cat:'armee',col:'#e5574f',r:9,hp:45,dmg:20,range:170,splash:42,speed:44,cd:2.8,cost:4,mass:1,d:'Wirft Bomben. Sprengt auch Mauern.'},
-  reiter:{n:'Reiter',cat:'armee',col:'#d9a35b',r:13,hp:120,dmg:17,range:4,speed:115,cd:1.1,cost:3,mass:3,d:'Reitet über die Flanke an, stürmt durch die Reihen und wendet.'},
+  grenadier:{n:'Grenadier',cat:'armee',col:'#e5574f',r:9,hp:48,dmg:20,range:170,splash:42,speed:44,cd:2.8,cost:4,mass:1,d:'Wirft Bomben. Sprengt auch Mauern.'},
+  reiter:{n:'Reiter',cat:'armee',col:'#d9a35b',r:13,hp:100,dmg:16,range:4,speed:115,cd:1.1,cost:3,mass:3,d:'Reitet über die Flanke an, stürmt durch die Reihen und wendet.'},
   // Task 7: LP 95 → 100 (römer > schuetze stand an zwei Formen bei 1–2/4)
   roemer:{n:'Römer',cat:'armee',col:'#c94a3a',r:10,hp:100,dmg:17,range:3,speed:47,cd:.9,cost:3,mass:1.4,pilum:20,d:'Marschiert als Block im Gleichschritt und wirft vor dem Zusammenstoß Speere. In Formation halten die Schilde Pfeile und Kugeln von vorn ab, und Schildstöße werfen Angreifer zurück: stark gegen Schützen und Krieger. Bomben, Mörser, Feuerbälle und Reiter über die Flanke brechen den Block.'},
   koenig:{n:'König',cat:'armee',col:'#5b8def',r:12,hp:320,dmg:20,range:3,speed:40,cd:1,cost:20,mass:2,d:'Teuer und wertvoll: seine Aura macht nahe Armee-Truppen mutig und stärker, sein Schlachtruf heilt sie. Fällt er, verlieren sie den Mut.'},
   // Pikenier (18.11., Ideenrunde): lange Pike, stemmt sie gegen Stürme (abilities.PIKE): Reiter, Einhorn, Elefant,
   // Büffel und Triceratops prallen im Ansturm ab. Gegen Fußvolk und Fernkampf eher schwach.
-  pikenier:{n:'Pikenier',cat:'armee',col:'#7a9bd1',r:9,hp:85,dmg:10,range:12,speed:42,cd:1.1,cost:3,mass:1.3,d:'Stemmt die lange Pike gegen jeden Ansturm: Reiter, Büffel und Elefanten prallen ab. Gegen Schützen und Fußvolk eher schwach.'},
+  pikenier:{n:'Pikenier',cat:'armee',col:'#7a9bd1',r:9,hp:98,dmg:11.5,range:12,speed:42,cd:1.1,cost:3,mass:1.3,d:'Stemmt die lange Pike gegen jeden Ansturm: Reiter, Büffel und Elefanten prallen ab. Gegen Schützen und Fußvolk eher schwach.'},
   // Trommler (18.11., Ideenrunde): Moral-Einheit (abilities.DRUM). Verbündete in der Nähe fliehen erst bei 15 % statt 25 %
   // und laufen schneller; er selbst hält sich wie der Sanitäter hinten (support).
   trommler:{n:'Trommler',cat:'armee',col:'#5b8def',r:9,hp:50,dmg:6,range:3,speed:58,cd:1,cost:3,mass:1,support:1,d:'Trommelt den Takt: Verbündete in der Nähe laufen schneller, schlagen härter und fliehen erst viel später. Kämpft selbst kaum und hält sich hinten.'},
   sani:{n:'Sanitäter',cat:'armee',col:'#f4f4f6',r:9,hp:40,heal:12,range:90,speed:50,cd:1,cost:3.5,mass:1,d:'Heilt Verbündete und hält sich aus dem Getümmel heraus.'},
-  wolf:{n:'Wolf',cat:'tiere',col:'#8d939e',r:8,hp:40,dmg:7,range:3,speed:100,cd:.55,cost:1.5,mass:.8,d:'Jagt im Rudel: kreist die Beute ein und beißt von der Seite.'},
-  baer:{n:'Bär',cat:'tiere',col:'#8b5a3c',r:16,hp:280,dmg:24,range:4,splash:26,speed:46,cd:1.4,cost:10,mass:6,d:'Sehr zäh. Prankenhiebe treffen mehrere.'},
-  biene:{n:'Bienen',cat:'tiere',col:'#f5c518',r:4,hp:18,dmg:4,range:2,speed:135,cd:.45,cost:1,fly:1,flyZ:14,mass:.1,d:'Schwirrender Schwarm, der sein Ziel umkreist. Der erste Stich vergiftet. Billig und lästig.'},
+  wolf:{n:'Wolf',cat:'tiere',col:'#8d939e',r:8,hp:35,dmg:6,range:3,speed:100,cd:.55,cost:1.5,mass:.8,d:'Jagt im Rudel: kreist die Beute ein und beißt von der Seite.'},
+  baer:{n:'Bär',cat:'tiere',col:'#8b5a3c',r:16,hp:235,dmg:20,range:4,splash:26,speed:46,cd:1.4,cost:10,mass:6,d:'Sehr zäh. Prankenhiebe treffen mehrere.'},
+  biene:{n:'Bienen',cat:'tiere',col:'#f5c518',r:4,hp:16,dmg:3,range:2,speed:135,cd:.45,cost:1,fly:1,flyZ:14,mass:.1,d:'Schwirrender Schwarm, der sein Ziel umkreist. Der erste Stich vergiftet. Billig und lästig.'},
   magier:{n:'Magier',cat:'mythisch',col:'#9b6be0',r:9,hp:50,dmg:20,range:230,splash:38,speed:40,cd:3.2,cost:8,mass:1,d:'Zauberbuch: Feuerball, Blitz, Windstoß oder Steinwand, je nach Lage. Drei zusammen rufen einen Meteor.'},
-  geist:{n:'Geist',cat:'mythisch',col:'#eef3fa',r:10,hp:55,dmg:7,range:3,speed:62,cd:.7,cost:3,fly:1,flyZ:18,mass:.6,d:'Schwebt über alles und jagt Schützen, Magier und Sanitäter. Nur Feuer trifft voll.'},
-  drache:{n:'Drache',cat:'mythisch',col:'#2fae8f',r:26,hp:900,dmg:6,range:110,speed:48,cd:.2,cost:40,fly:1,flyZ:60,mass:30,d:'Kreist über dem Ziel und speit Feuer in einem Kegel.'},
+  geist:{n:'Geist',cat:'mythisch',col:'#eef3fa',r:10,hp:50,dmg:6,range:3,speed:62,cd:.7,cost:3,fly:1,flyZ:18,mass:.6,d:'Schwebt über alles und jagt Schützen, Magier und Sanitäter. Nur Feuer trifft voll.'},
+  drache:{n:'Drache',cat:'mythisch',col:'#2fae8f',r:26,hp:720,dmg:4.8,range:110,speed:48,cd:.2,cost:46,fly:1,flyZ:60,mass:30,d:'Kreist über dem Ziel und speit Feuer in einem Kegel.'},
   // Vampir (Spez. #32): Biss mit Lebensraub, Fledermausform (BAT_FORM, unten) und Ghule (abilities.js); Teamfarbe am Umhang
   // Task 7: Kosten 6 → 8, LP 160 → 130: 20 Vampire gewannen M4 bis 8/8 und M7 bis 8/8 (Spam muss verlieren)
-  vampir:{n:'Vampir',cat:'mythisch',col:'#7a2944',r:10,hp:130,dmg:18,range:3,speed:54,cd:.8,cost:7.5,mass:1.2,d:'Beißt und heilt sich dabei. Auf langen Wegen und auf der Flucht fliegt er als Fledermausschwarm. Wen er totbeißt, steht als Ghul auf.'},
+  vampir:{n:'Vampir',cat:'mythisch',col:'#7a2944',r:10,hp:138,dmg:19,range:3,speed:54,cd:.8,cost:7.5,mass:1.2,d:'Beißt und heilt sich dabei. Auf langen Wegen und auf der Flucht fliegt er als Fledermausschwarm. Wen er totbeißt, steht als Ghul auf.'},
   // Ghul (Festlegung 3): nicht malbar, entsteht nur durch den tödlichen Biss eines Vampirs; langsam, schwach, zerfällt
   ghul:{n:'Ghul',cat:'mythisch',col:'#8f9c84',r:9,hp:40,dmg:7,range:3,speed:32,cd:1.1,cost:1,mass:1,paint:false,d:'Entsteht durch den Biss eines Vampirs. Langsam, schwach und hirnlos. Zerfällt mit der Zeit und mit seinem Vampir.'},
-  soldat:{n:'Soldat',cat:'modern',col:'#7f8f4f',r:9,hp:55,dmg:9,range:190,speed:50,cd:.9,cost:3,mass:1,d:'Sturmgewehr auf mittlere Distanz. Weicht Nahkämpfern aus.'},
+  soldat:{n:'Soldat',cat:'modern',col:'#7f8f4f',r:9,hp:62,dmg:10.2,range:190,speed:50,cd:.9,cost:3,mass:1,d:'Sturmgewehr auf mittlere Distanz. Weicht Nahkämpfern aus.'},
   // MG (Nachtrag 5, #40): Abklingzeit .13 → .11 s (18 % mehr Kugeln, sichtbar dichteres Dauerfeuer); Reiter, Scharfschütze und Panzerfaust schlagen es weiter
-  mg:{n:'MG-Schütze',cat:'modern',col:'#c2a66b',r:10,hp:115,dmg:3.9,range:170,speed:36,cd:.11,cost:3.5,mass:1.3,d:'Dauerfeuer. Mäht Schwärme und Infanterie, aber langsam.'},
+  mg:{n:'MG-Schütze',cat:'modern',col:'#c2a66b',r:10,hp:108,dmg:3.6,range:170,speed:36,cd:.11,cost:3.5,mass:1.3,d:'Dauerfeuer. Mäht Schwärme und Infanterie, aber langsam.'},
   // Flammenwerfer (18.11., Ideenrunde): kurzer Flammenkegel wie der Drachenatem (combat.flame), zündet alles darin an
   // und setzt Wald in Brand. Erreicht seit 25.11. auch Adler/Flugsaurier oben und Fledermäuse, aber nichts Hohes (T.high).
-  flamme:{n:'Flammenwerfer',cat:'modern',col:'#d9643a',r:9,hp:75,dmg:3.5,range:72,speed:46,cd:.25,cost:5,mass:1.1,d:'Kurzer Flammenstrahl, der alle im Kegel anzündet und Wald in Brand setzt. Stark gegen Schwärme und dichte Blöcke. Auf Abstand hilflos.'},
+  flamme:{n:'Flammenwerfer',cat:'modern',col:'#d9643a',r:9,hp:90,dmg:4.3,range:72,speed:46,cd:.25,cost:5,mass:1.1,d:'Kurzer Flammenstrahl, der alle im Kegel anzündet und Wald in Brand setzt. Stark gegen Schwärme und dichte Blöcke. Auf Abstand hilflos.'},
   // Scharfschütze (Nachtrag 4, #36): schießt nur im Liegen; dafür Schaden und Abklingzeit ×1,5 (60 → 90, 3 → 4,5 s), Reichweite +20 % (380 → 456)
-  sniper:{n:'Scharfschütze',cat:'modern',col:'#4f6b3a',r:9,hp:40,dmg:90,range:456,speed:40,cd:4.5,cost:7,mass:1,d:'Riesige Reichweite, ein Schuss, ein Treffer, aber nur im Liegen. Sehr verwundbar.'},
-  panzerfaust:{n:'Panzerfaust',cat:'modern',col:'#b59060',r:9,hp:85,dmg:70,range:230,splash:22,speed:44,cd:3.5,cost:6,mass:1,d:'Rakete gegen Panzer und Hubschrauber. Lange Nachladezeit.'},
+  sniper:{n:'Scharfschütze',cat:'modern',col:'#4f6b3a',r:9,hp:40,dmg:90,range:456,speed:40,cd:5.2,cost:7,mass:1,d:'Riesige Reichweite, ein Schuss, ein Treffer, aber nur im Liegen. Sehr verwundbar.'},
+  panzerfaust:{n:'Panzerfaust',cat:'modern',col:'#b59060',r:9,hp:78,dmg:70,range:230,splash:22,speed:44,cd:3.8,cost:6,mass:1,d:'Rakete gegen Panzer und Hubschrauber. Lange Nachladezeit.'},
   // Nachtrag 7 (#47): Splash 55 → 62, Abklingzeit 4,5 → 4,2 s (Römer außerhalb des Blocks weichen aus, moerser > roemer hielt nicht)
-  moerser:{n:'Mörser',cat:'modern',col:'#8a8f5a',r:9,hp:40,dmg:40,range:420,splash:66,speed:34,cd:4.2,cost:8.5,mass:1,d:'Indirektes Feuer über Mauern hinweg. Hilflos im Nahkampf.'},
-  panzer:{n:'Panzer',cat:'modern',col:'#6b7b45',r:22,hp:1000,dmg:45,range:260,splash:30,speed:32,cd:3,cost:35,mass:40,d:'Kugeln, Pfeile und Schwerter prallen ab. Kanone mit Flächenschaden. Schwach gegen Raketen.'},
+  moerser:{n:'Mörser',cat:'modern',col:'#8a8f5a',r:9,hp:40,dmg:42,range:420,splash:66,speed:34,cd:4.2,cost:8.5,mass:1,d:'Indirektes Feuer über Mauern hinweg. Hilflos im Nahkampf.'},
+  panzer:{n:'Panzer',cat:'modern',col:'#6b7b45',r:22,hp:950,dmg:45,range:260,splash:30,speed:32,cd:3,cost:35,mass:40,d:'Kugeln, Pfeile und Schwerter prallen ab. Kanone mit Flächenschaden. Schwach gegen Raketen.'},
   // Overhaul 18.11.: high = fliegt so hoch, dass Nahkämpfer am Boden nicht rankommen (world.outOfMelee); Heli hält Abstand
   heli:{n:'Hubschrauber',cat:'modern',col:'#7b8a78',r:18,hp:340,dmg:4,range:200,speed:85,cd:.2,cost:18,fly:1,flyZ:46,high:1,mass:12,d:'Schwebt auf Abstand und feuert Salven. Gepanzert gegen Kugeln, Pfeile und Raketen treffen voll. Nahkämpfer kommen nicht ran und werfen nur Steine.'},
   // Lufteinheiten (18.11., air.js): Jet = Luftüberlegenheit im Überflug, Kampfdrohne = billige Kamikaze-Drohne gegen Panzerung,
   // Bomber = langsamer Teppich aus Bomben gegen Bodentruppen. Alle drei fliegen hoch (high).
-  jet:{n:'Kampfjet',cat:'modern',col:'#8e9aa6',r:11,hp:170,dmg:4,range:170,speed:230,cd:.12,cost:11,fly:1,flyZ:72,high:1,mass:6,d:'Rast heran, jagt zuerst Flieger und stürzt sich sonst im Tiefflug auf Bodengruppen. Zu schnell für die meisten Kugeln, aber MG und Panzer holen ihn runter.'},
-  kampfdrohne:{n:'Kampfdrohne',cat:'modern',col:'#9aa39a',r:6,hp:24,dmg:70,range:4,splash:26,speed:130,cd:4,cost:3,fly:1,flyZ:30,high:1,mass:.4,d:'Billige Kamikaze-Drohne. Sucht sich das teuerste Ziel in der Nähe und stürzt sich hinein. Zerbrechlich.'},
-  bomber:{n:'Bomber',cat:'modern',col:'#6f7d63',r:20,hp:620,dmg:60,range:4,splash:50,speed:52,cd:5,cost:26,fly:1,flyZ:86,high:1,mass:25,d:'Langsamer Riese. Überfliegt die dichteste Gruppe am Boden und wirft einen Bombenteppich, der auch Eigene trifft. Knackt Panzer und Elefanten. Wehrlos gegen Flieger und Gewehre.'},
+  jet:{n:'Kampfjet',cat:'modern',col:'#8e9aa6',r:11,hp:155,dmg:4,range:170,speed:230,cd:.12,cost:11,fly:1,flyZ:72,high:1,mass:6,d:'Rast heran, jagt zuerst Flieger und stürzt sich sonst im Tiefflug auf Bodengruppen. Zu schnell für die meisten Kugeln, aber MG und Panzer holen ihn runter.'},
+  kampfdrohne:{n:'Kampfdrohne',cat:'modern',col:'#9aa39a',r:6,hp:25,dmg:70,range:4,splash:26,speed:140,cd:4,cost:3,fly:1,flyZ:30,high:1,mass:.4,d:'Billige Kamikaze-Drohne. Sucht sich das teuerste Ziel in der Nähe und stürzt sich hinein. Zerbrechlich.'},
+  bomber:{n:'Bomber',cat:'modern',col:'#6f7d63',r:20,hp:700,dmg:70,range:4,splash:50,speed:52,cd:5,cost:22,fly:1,flyZ:86,high:1,mass:25,d:'Langsamer Riese. Überfliegt die dichteste Gruppe am Boden und wirft einen Bombenteppich, der auch Eigene trifft. Knackt Panzer und Elefanten. Wehrlos gegen Flieger und Gewehre.'},
   // --- Task 6: Kreaturen (Spez. #34; Verhalten in abilities.js, Abschnitt Kreaturen) ---
   // Troll: heilt sich ständig, Feuer stoppt das; Zyklop: Felsbrocken im Bogen (combat 'boulder'), im Nahkampf unbeholfen;
   // Hexe: fliegt niedrig (Festlegung 6), Zauber 'hex', Froschfluch; Phönix: fliegt, Feuerspur, steht einmal wieder auf;
   // Einhorn: Sturmlauf mit dem Horn, Heilaura; Frosch: nicht malbar, entsteht nur durch den Froschfluch (Festlegung 3).
   // Task 7: Kosten 8 → 7, Schaden 22 → 24 (wirkte zu schwach: verlor fast jedes Duell gleicher Punkte)
-  troll:{n:'Troll',cat:'mythisch',col:'#7f9a62',r:14,hp:260,dmg:24,range:4,speed:38,cd:1.3,cost:7.5,mass:4,d:'Zäh, mit Keule. Heilt sich ständig selbst, nur Feuer stoppt die Heilung.'},
+  troll:{n:'Troll',cat:'mythisch',col:'#7f9a62',r:14,hp:250,dmg:24,range:4,speed:38,cd:1.3,cost:7.5,mass:4,d:'Zäh, mit Keule. Heilt sich ständig selbst, nur Feuer stoppt die Heilung.'},
   // Task 7: Kosten 10 → 12 (Spam gewann M8 und M9 öfter als der Mörser)
   // Nachtrag 7 (#47): Abklingzeit 3,6 → 3,3 s (Grenadiere weichen den Felsbrocken aus, zyklop > grenadier hielt nicht)
-  zyklop:{n:'Zyklop',cat:'mythisch',col:'#d0a983',r:15,hp:220,dmg:30,range:280,splash:34,speed:29,cd:3.3,cost:12,mass:5,d:'Mythische Artillerie: wirft Felsbrocken im Bogen über Mauern und Köpfe. Im Nahkampf unbeholfen.'},
-  hexe:{n:'Hexe',cat:'mythisch',col:'#6a4c8c',r:9,hp:55,dmg:10,range:200,speed:58,cd:1.3,cost:5,fly:1,flyZ:24,mass:.8,d:'Fliegt niedrig auf dem Besen und schießt grüne Zauber. Verwandelt Gegner kurz in harmlose Frösche.'},
+  zyklop:{n:'Zyklop',cat:'mythisch',col:'#d0a983',r:15,hp:250,dmg:36,range:280,splash:34,speed:29,cd:3.3,cost:9.5,mass:5,d:'Mythische Artillerie: wirft Felsbrocken im Bogen über Mauern und Köpfe. Im Nahkampf unbeholfen.'},
+  hexe:{n:'Hexe',cat:'mythisch',col:'#6a4c8c',r:9,hp:72,dmg:13,range:200,speed:58,cd:1.3,cost:5,fly:1,flyZ:24,mass:.8,d:'Fliegt niedrig auf dem Besen und schießt grüne Zauber. Verwandelt Gegner kurz in harmlose Frösche.'},
   // Task 7: Kosten 7 → 9,5 (Spam gewann M4 und M7 öfter als der Geist)
-  phoenix:{n:'Phönix',cat:'mythisch',col:'#ff8a3d',r:11,hp:110,dmg:12,range:3,speed:88,cd:.8,cost:8.5,fly:1,flyZ:26,mass:1,d:'Feuervogel mit Feuerspur, die Bodentruppen anzündet. Steht einmal pro Schlacht aus seiner Asche wieder auf.'},
-  einhorn:{n:'Einhorn',cat:'mythisch',col:'#f4f0fa',r:13,hp:150,dmg:16,range:4,speed:105,cd:1.1,cost:4.5,mass:3,d:'Schneller Sturmläufer mit dem Horn voran. Heilt Verbündete in der Nähe ein wenig.'},
+  phoenix:{n:'Phönix',cat:'mythisch',col:'#ff8a3d',r:11,hp:114,dmg:12,range:3,speed:88,cd:.8,cost:8.5,fly:1,flyZ:26,mass:1,d:'Feuervogel mit Feuerspur, die Bodentruppen anzündet. Steht einmal pro Schlacht aus seiner Asche wieder auf.'},
+  einhorn:{n:'Einhorn',cat:'mythisch',col:'#f4f0fa',r:13,hp:142,dmg:16,range:4,speed:105,cd:1.1,cost:4.5,mass:3,d:'Schneller Sturmläufer mit dem Horn voran. Heilt Verbündete in der Nähe ein wenig.'},
   frosch:{n:'Frosch',cat:'mythisch',col:'#5cb85c',r:6,hp:20,dmg:0,range:3,speed:30,cd:1,cost:0,mass:.5,paint:false,d:'Entsteht durch Froschfluch: ein verwandelter Gegner. Harmlos, hüpft weg und wird nach 5 s wieder er selbst.'},
   // --- Task 5: Tiere (Spez. #33; Verhalten in abilities.js, Block "Task 5") ---
   // Elefant: Boss-Sticker (rig.js), furchtlos gegen Brüllen und Spuk, aber Bienen erschrecken ihn; nie Ghul oder Frosch.
   // Krokodil: swim/land = Tempofaktor im Wasser (statt der Wasserbremse) und an Land (physics.integrate).
   // tier: 1 = eines der neuen Tiere (combat.think ruft abilities.stepAnimal/animalPassive; ein Feld statt Set.has im heißen Pfad).
-  elefant:{n:'Elefant',cat:'tiere',col:'#9aa0ab',r:20,hp:900,dmg:30,range:4,speed:36,cd:1.6,cost:24,mass:25,tier:1,d:'Langsamer, riesiger Dickhäuter. Trampelt alle 20 s durch die Reihen. Brüllen und Spuk lassen ihn kalt, vor Bienen flieht er.'},
+  elefant:{n:'Elefant',cat:'tiere',col:'#9aa0ab',r:20,hp:980,dmg:33,range:4,speed:36,cd:1.6,cost:24,mass:25,tier:1,d:'Langsamer, riesiger Dickhäuter. Trampelt alle 20 s durch die Reihen. Brüllen und Spuk lassen ihn kalt, vor Bienen flieht er.'},
   // Task 7: Kosten 4 → 4,5 (Spam gewann M4, die Flussmission, bis 4/8)
-  krokodil:{n:'Krokodil',cat:'tiere',col:'#5e8a4a',r:11,hp:120,dmg:16,range:3,speed:50,cd:1,cost:4.75,mass:2,swim:1.6,land:.7,tier:1,d:'Im Wasser schnell und fast unsichtbar, an Land langsam. Packt aus dem Hinterhalt zu.'},
+  krokodil:{n:'Krokodil',cat:'tiere',col:'#5e8a4a',r:11,hp:148,dmg:20,range:3,speed:50,cd:1,cost:4.75,mass:2,swim:1.6,land:.7,tier:1,d:'Im Wasser schnell und fast unsichtbar, an Land langsam. Packt aus dem Hinterhalt zu.'},
   gorilla:{n:'Gorilla',cat:'tiere',col:'#4a4552',r:12,hp:200,dmg:22,range:3,speed:52,cd:.95,cost:6,mass:3,tier:1,d:'Starker Nahkämpfer. Wirft Gegner in die Menge und schlägt sich auf die Brust.'},
   // Task 7: Kosten 3 → 4 (Spam gewann M7 öfter als der Geist; Nahkämpfer erreichen ihn oben nicht)
-  adler:{n:'Adler',cat:'tiere',col:'#8a5a32',r:8,hp:55,dmg:9,range:3,speed:105,cd:.8,cost:4,fly:1,flyZ:30,mass:.5,tier:1,d:'Kreist hoch oben und stößt auf Schützen herab. Kleine Gegner packt er, trägt sie fort und lässt sie fallen. Nahkämpfer erwischen ihn nur unten. Schützen, Soldaten und MGs holen ihn runter.'},
+  adler:{n:'Adler',cat:'tiere',col:'#8a5a32',r:8,hp:68,dmg:11,range:3,speed:105,cd:.8,cost:4,fly:1,flyZ:30,mass:.5,tier:1,d:'Kreist hoch oben und stößt auf Schützen herab. Kleine Gegner packt er, trägt sie fort und lässt sie fallen. Nahkämpfer erwischen ihn nur unten. Schützen, Soldaten und MGs holen ihn runter.'},
   lama:{n:'Lama',cat:'tiere',col:'#efe4d2',r:11,hp:90,dmg:9,range:185,speed:50,cd:1.3,cost:3.5,mass:1.5,d:'Spuckt auf Abstand, auch auf Flieger. Wen die Spucke trifft, der wird 2 s lang langsamer.'},
   // Stinktier (18.11., Ideenrunde): kleiner Nahkämpfer, bei Gefahr Stinkwolke (abilities.STINK), Gegner darin erschrecken
-  stinktier:{n:'Stinktier',cat:'tiere',col:'#2e2b33',r:8,hp:70,dmg:10,range:3,speed:56,cd:.8,cost:2.5,mass:.8,d:'Bei Gefahr eine Stinkwolke: Gegner darin erschrecken und rennen weg. Maschinen, Ghule und Furchtlose riechen nichts.'},
-  bueffel:{n:'Büffel',cat:'tiere',col:'#5a4334',r:12,hp:140,dmg:13,range:3,speed:50,cd:1.1,cost:4,mass:3,tier:1,d:'Herdentier. Ab 3 Büffeln stürmt die Herde los und rammt alles um. Einzeln eher harmlos.'},
+  stinktier:{n:'Stinktier',cat:'tiere',col:'#2e2b33',r:8,hp:76,dmg:10,range:3,speed:56,cd:.8,cost:2.5,mass:.8,d:'Bei Gefahr eine Stinkwolke: Gegner darin erschrecken und rennen weg. Maschinen, Ghule und Furchtlose riechen nichts.'},
+  bueffel:{n:'Büffel',cat:'tiere',col:'#5a4334',r:12,hp:152,dmg:14,range:3,speed:50,cd:1.1,cost:4,mass:3,tier:1,d:'Herdentier. Ab 3 Büffeln stürmt die Herde los und rammt alles um. Einzeln eher harmlos.'},
   // --- Schrottplatz (5. Kategorie, 18.11.): Roboter (bot: 1). Kategorie-Regeln in abilities.js (Block "Schrottplatz"):
   // Schild aus 20 % der LP, der sich nach 4 s ohne Treffer auflädt; Blitz macht doppelten Schaden; Wasser schließt kurz.
   // Zerstörte Bots bleiben als Schrott liegen (ihre Leiche), die Schrauber-Drohne baut daraus Minibots.
-  minibot:{n:'Minibot',cat:'schrott',col:'#5fc4b0',r:8,hp:45,dmg:7,range:3,speed:62,cd:.7,cost:1.5,mass:.8,bot:1,d:'Billiger kleiner Roboter. Ab 5 Minibots beieinander schlagen sie härter zu. Schrauber-Drohnen bauen neue aus Schrott.'},
-  laserbot:{n:'Laserbot',cat:'schrott',col:'#a98ad8',r:9,hp:55,dmg:10,range:200,speed:44,cd:1.4,cost:3,mass:1,bot:1,d:'Laserstrahl trifft sofort, auch Flieger, und geht durch bis zu einen zweiten Gegner dahinter.'},
+  minibot:{n:'Minibot',cat:'schrott',col:'#5fc4b0',r:8,hp:52,dmg:8,range:3,speed:62,cd:.7,cost:1.5,mass:.8,bot:1,d:'Billiger kleiner Roboter. Ab 5 Minibots beieinander schlagen sie härter zu. Schrauber-Drohnen bauen neue aus Schrott.'},
+  laserbot:{n:'Laserbot',cat:'schrott',col:'#a98ad8',r:9,hp:52,dmg:9.8,range:200,speed:44,cd:1.4,cost:3,mass:1,bot:1,d:'Laserstrahl trifft sofort, auch Flieger, und geht durch bis zu einen zweiten Gegner dahinter.'},
   drohne:{n:'Schrauber-Drohne',cat:'schrott',col:'#ffc533',r:9,hp:50,heal:8,range:90,speed:60,cd:1,cost:3,fly:1,flyZ:18,mass:.6,bot:1,repair:1,d:'Fliegt niedrig, repariert Maschinen und baut aus Schrott neue Minibots.'},
-  kuppel:{n:'Schildkuppel',cat:'schrott',col:'#ece4cf',r:11,hp:140,dmg:9,range:3,speed:40,cd:1,cost:4.5,mass:2,bot:1,d:'Spannt eine Kuppel auf, die feindliche Geschosse von außen abfängt, bis sie überlastet. Schwach im Nahkampf.'},
-  spinne:{n:'Springspinne',cat:'schrott',col:'#4a4552',r:9,hp:80,dmg:11,range:3,speed:70,cd:.8,cost:3,mass:1,bot:1,d:'Springt über die Front und über Mauern auf Fernkämpfer und Heiler.'},
-  schweisser:{n:'Schweißer',cat:'schrott',col:'#ef8a2e',r:10,hp:90,dmg:9,range:3,speed:46,cd:.7,cost:4,mass:1.4,bot:1,d:'Nahkampf mit dem Schweißbrenner: zündet Gegner an und flickt Bots in der Nähe.'},
-  magnet:{n:'Magnet-Mech',cat:'schrott',col:'#9aad58',r:13,hp:260,dmg:16,range:4,speed:38,cd:1.2,cost:5.5,mass:4,bot:1,d:'Zieht Gegner aus Metall zu sich in einen Haufen: Ritter, Römer, Soldaten und andere Roboter.'},
-  tesla:{n:'Teslaspule',cat:'schrott',col:'#c9a27a',r:11,hp:120,dmg:15,range:170,speed:32,cd:2,cost:7,mass:2,bot:1,d:'Kettenblitz springt auf bis zu 5 Gegner. Stark gegen Schwärme und Flieger.'},
-  mega:{n:'Mega-Mech',cat:'schrott',col:'#b9764a',r:22,hp:1000,dmg:30,range:5,splash:30,speed:30,cd:1.6,cost:32,mass:30,bot:1,d:'Riesiger Stampfer. Zerfällt beim Tod in 4 Minibots. Blitze und Raketen setzen ihm zu.'},
+  kuppel:{n:'Schildkuppel',cat:'schrott',col:'#ece4cf',r:11,hp:190,dmg:15,range:3,speed:40,cd:1,cost:4.5,mass:2,bot:1,d:'Spannt eine Kuppel auf, die feindliche Geschosse von außen abfängt, bis sie überlastet. Schwach im Nahkampf.'},
+  spinne:{n:'Springspinne',cat:'schrott',col:'#4a4552',r:9,hp:96,dmg:13,range:3,speed:70,cd:.8,cost:3,mass:1,bot:1,d:'Springt über die Front und über Mauern auf Fernkämpfer und Heiler.'},
+  schweisser:{n:'Schweißer',cat:'schrott',col:'#ef8a2e',r:10,hp:86,dmg:8.7,range:3,speed:46,cd:.7,cost:4,mass:1.4,bot:1,d:'Nahkampf mit dem Schweißbrenner: zündet Gegner an und flickt Bots in der Nähe.'},
+  magnet:{n:'Magnet-Mech',cat:'schrott',col:'#9aad58',r:13,hp:225,dmg:14.5,range:4,speed:38,cd:1.2,cost:5.5,mass:4,bot:1,d:'Zieht Gegner aus Metall zu sich in einen Haufen: Ritter, Römer, Soldaten und andere Roboter.'},
+  tesla:{n:'Teslaspule',cat:'schrott',col:'#c9a27a',r:11,hp:105,dmg:12.8,range:170,speed:32,cd:2,cost:7,mass:2,bot:1,d:'Kettenblitz springt auf bis zu 5 Gegner. Stark gegen Schwärme und Flieger.'},
+  mega:{n:'Mega-Mech',cat:'schrott',col:'#b9764a',r:22,hp:920,dmg:30,range:5,splash:30,speed:30,cd:1.6,cost:32,mass:30,bot:1,d:'Riesiger Stampfer. Zerfällt beim Tod in 4 Minibots. Blitze und Raketen setzen ihm zu.'},
   // --- Urzeit (5. Kategorie, 18.11.): grow = s bis zum Erwachsensein. Jungtiere tragen YOUNG[t] als u.T (70 % LP,
   // 60 % Schaden, kleiner, data.js unten); der T-Rex schlüpft erst aus dem Ei (REX_HATCH). Verhalten in abilities.js.
-  hoehle:{n:'Höhlenmensch',cat:'urzeit',col:'#d9a074',r:9,hp:76,dmg:12,range:3,speed:50,cd:.85,cost:2,mass:1,d:'Keule mit Fackel: jeder vierte Schlag zündet an. Reitet Dinos und Mammuts und wirft von oben Steine.'},
-  speer:{n:'Speerwerfer',cat:'urzeit',col:'#f6d2ac',r:9,hp:45,dmg:13,range:190,speed:46,cd:1.5,cost:2.5,mass:1,d:'Wirft Speere im Bogen, auch auf Flieger. Großwild bremst und verwundet er schwer.'},
+  hoehle:{n:'Höhlenmensch',cat:'urzeit',col:'#d9a074',r:9,hp:65,dmg:10.5,range:3,speed:50,cd:.85,cost:2,mass:1,d:'Keule mit Fackel: jeder vierte Schlag zündet an. Reitet Dinos und Mammuts und wirft von oben Steine.'},
+  speer:{n:'Speerwerfer',cat:'urzeit',col:'#f6d2ac',r:9,hp:45,dmg:12,range:190,speed:46,cd:1.5,cost:2.5,mass:1,d:'Wirft Speere im Bogen, auch auf Flieger. Großwild bremst und verwundet er schwer.'},
   schamane:{n:'Schamanin',cat:'urzeit',col:'#f2c9a0',r:9,hp:45,heal:10,range:90,speed:48,cd:1,cost:3.5,mass:1,d:'Heilt und bemalt Kämpfer mit Kriegsfarbe: stärker und furchtlos. Ihr Kräuterrauch lässt Jungtiere schneller wachsen.'},
-  raptor:{n:'Raptor',cat:'urzeit',col:'#e5a04e',r:10,hp:80,dmg:13,range:3,speed:92,cd:.7,cost:2.5,mass:1,grow:10,d:'Schlüpft klein und wächst in 10 s. Ab drei jagen Raptoren als Rudel und springen gemeinsam dieselbe Beute an.'},
-  ptera:{n:'Flugsaurier',cat:'urzeit',col:'#7fb8b0',r:12,hp:140,dmg:18,range:30,splash:26,speed:80,cd:2.4,cost:4.5,fly:1,flyZ:34,mass:1,d:'Fliegt hoch und stößt herab, um Steine fallen zu lassen: Flächenschaden, sprengt Mauern. Nahkämpfer erwischen ihn nur unten.'},
-  anky:{n:'Ankylosaurus',cat:'urzeit',col:'#a68a5b',r:15,hp:330,dmg:16,range:4,speed:34,cd:1.2,cost:6.5,mass:6,grow:12,d:'Gepanzerter Tank, wächst in 12 s. Von vorn halber Schaden, die Schwanzkeule fegt Gegner hinter ihm weg.'},
-  trike:{n:'Triceratops',cat:'urzeit',col:'#aaa498',r:15,hp:360,dmg:22,range:4,speed:52,cd:1.2,cost:8,mass:8,grow:12,d:'Wächst in 12 s. Stürmt mit den Hörnern voran durch die Reihen, im Lauf halber Schaden von vorn.'},
-  rex:{n:'T-Rex',cat:'urzeit',col:'#5e8a4a',r:20,hp:1000,dmg:34,range:5,splash:24,speed:40,cd:1.4,cost:22,mass:25,grow:24,d:'Startet als Ei, schlüpft nach 8 s und ist nach 24 s ein Riese. Sein Brüllen lässt Kleinere fliehen.'},
+  raptor:{n:'Raptor',cat:'urzeit',col:'#e5a04e',r:10,hp:68,dmg:11,range:3,speed:92,cd:.7,cost:2.5,mass:1,grow:10,d:'Schlüpft klein und wächst in 10 s. Ab drei jagen Raptoren als Rudel und springen gemeinsam dieselbe Beute an.'},
+  ptera:{n:'Flugsaurier',cat:'urzeit',col:'#7fb8b0',r:12,hp:126,dmg:16,range:30,splash:26,speed:80,cd:2.4,cost:4.5,fly:1,flyZ:34,mass:1,d:'Fliegt hoch und stößt herab, um Steine fallen zu lassen: Flächenschaden, sprengt Mauern. Nahkämpfer erwischen ihn nur unten.'},
+  anky:{n:'Ankylosaurus',cat:'urzeit',col:'#a68a5b',r:15,hp:345,dmg:16,range:4,speed:34,cd:1.2,cost:6.5,mass:6,grow:12,d:'Gepanzerter Tank, wächst in 12 s. Von vorn halber Schaden, die Schwanzkeule fegt Gegner hinter ihm weg.'},
+  trike:{n:'Triceratops',cat:'urzeit',col:'#aaa498',r:15,hp:375,dmg:24,range:4,speed:52,cd:1.2,cost:8,mass:8,grow:12,d:'Wächst in 12 s. Stürmt mit den Hörnern voran durch die Reihen, im Lauf halber Schaden von vorn.'},
+  rex:{n:'T-Rex',cat:'urzeit',col:'#5e8a4a',r:20,hp:1200,dmg:42,range:5,splash:24,speed:40,cd:1.4,cost:18,mass:25,grow:24,d:'Startet als Ei, schlüpft nach 8 s und ist nach 24 s ein Riese. Sein Brüllen lässt Kleinere fliehen.'},
   // Mammut (Urzeit-Rework 25.11., Wunsch Silas): Dickhäuter der Steinzeit, wirft mit den Stoßzähnen, dickes Fell gegen
   // Pfeile und Speere (combat.hurt); Höhlenmenschen reiten es (abilities.RIDE). Kein Dino: wächst nicht, frisst nicht.
   mammut:{n:'Mammut',cat:'urzeit',col:'#8a5a3c',r:19,hp:520,dmg:26,range:5,speed:38,cd:1.4,cost:12,mass:14,d:'Zottiger Riese. Schleudert Gegner mit den Stoßzähnen hoch, sein Fell hält Pfeile ab. Höhlenmenschen reiten es.'},
-  rexei:{n:'Dino-Ei',cat:'urzeit',col:'#f3e6cf',r:9,hp:160,dmg:0,range:3,speed:0,cd:1,cost:0,mass:3,paint:false,egg:1,d:'Aus dem Ei schlüpft nach 8 s ein T-Rex. Wer früh angreift, trifft ihn hier.'},
+  rexei:{n:'Dino-Ei',cat:'urzeit',col:'#f3e6cf',r:9,hp:240,dmg:0,range:3,speed:0,cd:1,cost:0,mass:3,paint:false,egg:1,d:'Aus dem Ei schlüpft nach 8 s ein T-Rex. Wer früh angreift, trifft ihn hier.'},
 };
 
 // Fähigkeiten und Besonderheiten für die Charakterkarten (cards.js, Spez. #29): UNITS[t].abil = [{n, d}]. Einzige

@@ -319,6 +319,7 @@ export function createUI(game) {
     $('muteIco').innerHTML = game.save.muted ? ICON_MUTED : ICON_SOUND;
     $('bMute').classList.toggle('on', game.save.muted);
     const vol = $('vol'); if (vol && document.activeElement !== vol) vol.value = Math.round((typeof game.save.volume === 'number' ? game.save.volume : .6) * 100);
+    const mus = $('musVol'); if (mus && document.activeElement !== mus) mus.value = Math.round((typeof game.save.music === 'number' ? game.save.music : .5) * 100);
   }
 
   function syncBrush() { $('brush').value = game.brush; }
@@ -484,6 +485,7 @@ export function createUI(game) {
   $('bPause').onclick = () => game.togglePause();
   $('bMute').onclick = () => game.toggleMute();
   if ($('vol')) $('vol').oninput = e => game.setVolume(e.target.value / 100);
+  if ($('musVol')) $('musVol').oninput = e => game.setMusic(e.target.value / 100);
   $('bSpeed').onclick = () => game.cycleSpeed();
   $('bSlow').onclick = () => game.toggleSlow();
   $('bClear').onclick = () => game.clear();

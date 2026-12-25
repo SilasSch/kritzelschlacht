@@ -58,7 +58,9 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--selb);outline-o
 .ib.on{background:var(--sel);border-color:var(--selb)}
 .ib.txt{width:auto;padding:0 12px;border-radius:999px}
 .volw{position:relative;display:inline-flex}
-.volpop{position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);padding:8px 12px;border-radius:999px;display:none;z-index:5}
+.volpop{position:absolute;top:calc(100% + 6px);left:50%;transform:translateX(-50%);padding:9px 13px;border-radius:16px;display:none;flex-direction:column;gap:7px;z-index:5}
+.volpop label{display:flex;align-items:center;gap:8px}
+.volpop svg{width:18px;height:18px;flex:none;stroke:var(--ink);fill:none;stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
 .volpop::before{content:'';position:absolute;left:0;right:0;top:-8px;height:8px}
 .volw:hover .volpop,.volw:focus-within .volpop{display:flex}
 .volpop input{width:110px;accent-color:var(--selb)}
@@ -499,7 +501,7 @@ body.show-keys #bKeys{background:var(--sel);border-color:var(--selb)}
         <button class="ib" id="bSlow" title="Zeitlupe" aria-label="Zeitlupe"><svg viewBox="0 0 24 24"><circle cx="12" cy="13" r="8"/><path d="M12 9v4l2.5 2M9 2h6"/></svg></button>
         <button class="ib" id="bPause" title="Pause (P)" aria-label="Pause"><svg viewBox="0 0 24 24" id="pauseIco"><path d="M9 5v14M15 5v14"/></svg></button>
         </span>
-        <span class="volw"><button class="ib shadow" id="bMute" title="Ton (M)" aria-label="Ton an oder aus"><svg viewBox="0 0 24 24" id="muteIco"></svg></button><span class="volpop shadow"><input type="range" id="vol" min="0" max="100" value="60" aria-label="Lautstärke"></span></span>
+        <span class="volw"><button class="ib shadow" id="bMute" title="Ton (M)" aria-label="Ton an oder aus"><svg viewBox="0 0 24 24" id="muteIco"></svg></button><span class="volpop shadow"><label title="Lautstärke"><svg viewBox="0 0 24 24"><path d="M4 9h4l5-4v14l-5-4H4zM16 9q2 3 0 6M18.5 7q4 5 0 10"/></svg><input type="range" id="vol" min="0" max="100" value="60" aria-label="Lautstärke"></label><label title="Musik"><svg viewBox="0 0 24 24"><path d="M9 18V6l10-2v12M9 18a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0M19 16a2.5 2.5 0 1 1-5 0a2.5 2.5 0 1 1 5 0"/></svg><input type="range" id="musVol" min="0" max="100" value="50" aria-label="Musik"></label></span></span>
         <button class="ib shadow txt" id="bLang" title="Sprache: Deutsch / English" aria-label="Sprache wechseln">EN</button><!-- Sprache (18.11.), main.js -->
         <button class="ib shadow" id="bClear" title="Alles leeren" aria-label="Alles leeren"><svg viewBox="0 0 24 24"><path d="M4 7h16M10 11v6M14 11v6M6 7l1 13h10l1-13M9 7V4h6v3"/></svg></button>
       </div>

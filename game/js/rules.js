@@ -78,7 +78,13 @@ export const MAPS = [
   { id: 'labyrinth', n: 'Labyrinth', d: 'Versetzte Mauern: wer durchwill, muss Umwege laufen', mirror: true, t: [['rect', 'mauer', .32, 0, .335, .58], ['rect', 'mauer', .42, .42, .435, 1]] },
   { id: 'lavaseen', n: 'Lavaseen', d: 'Lava oben und unten, gekämpft wird in der Mitte', t: [['circle', 'lava', .5, .12, .2], ['circle', 'lava', .5, .88, .2]] },
   { id: 'suempfe', n: 'Sümpfe', d: 'Verstreute Tümpel bremsen jeden Vormarsch', mirror: true, t: [['circle', 'wasser', .3, .25, .09], ['circle', 'wasser', .38, .7, .1], ['circle', 'wasser', .5, .45, .08], ['circle', 'wasser', .44, .1, .06]] },
+  // Winterkarte (25.12.): winter = Schnee statt Papier (nur Darstellung, world.winter)
+  { id: 'winter', n: 'Winter', d: 'Ein zugefrorener See: Auf dem Eis rutscht alles, Bomben brechen Löcher hinein', winter: true, since: '2027-01-04', sinceWeek: '2027-W01', mirror: true,
+    t: [['circle', 'wald', .27, .14, .1], ['circle', 'wald', .27, .86, .1], ['circle', 'eis', .5, .5, .4], ['circle', 'eis', .4, .42, .24], ['circle', 'eis', .41, .62, .22]] },
 ];
+// Karten, die es am Tag (YYYY-MM-DD) bzw. in der Woche (YYYY-Www) schon gibt: Hügel des Tages und Wochenchallenge losen nur
+// daraus, damit eine neue Karte (since, sinceWeek) keine laufende Auswahl verschiebt.
+export const mapsAt = key => MAPS.filter(m => !m.since || key >= (key[5] === 'W' ? m.sinceWeek : m.since));
 export const MAP = Object.fromEntries(MAPS.map(m => [m.id, m]));
 export const MAP_IDS = MAPS.map(m => m.id);
 
@@ -93,6 +99,7 @@ export function mapParts(id) {
 }
 // Karte in die Welt legen (Gelände vorher leer). Liefert nichts; die Welt meldet das Gelände über touchTerrain.
 export function applyMap(world, id) {
+  world.winter = !!(MAP[id] || MAP.feld).winter;
   for (const p of mapParts(id)) {
     if (p[0] === 'rect') tRect(world, p[1], p[2], p[3], p[4], p[5]);
     else tCircle(world, p[1], p[2], p[3], p[4]);
@@ -120,12 +127,12 @@ export function resolveVote(a, b, rand) {
 }
 
 // Kleine Vorschau einer Karte als SVG-Text (für Abstimmung und Code-Duell); Mittellinie gestrichelt
-const T_COL = { wasser: '#8fcdf2', lava: '#ff7a45', wald: '#6dbb63', mauer: '#8d8d96', dornen: '#8a9a5b' };
+const T_COL = { wasser: '#8fcdf2', lava: '#ff7a45', wald: '#6dbb63', mauer: '#8d8d96', dornen: '#8a9a5b', eis: '#bfe3f5' };
 export function mapSVG(id, w = 120, h = 68) {
   const parts = mapParts(id).map(p => (p[0] === 'rect'
     ? `<rect x="${(p[2] * w).toFixed(1)}" y="${(p[3] * h).toFixed(1)}" width="${((p[4] - p[2]) * w).toFixed(1)}" height="${((p[5] - p[3]) * h).toFixed(1)}" fill="${T_COL[p[1]]}"/>`
     : `<circle cx="${(p[2] * w).toFixed(1)}" cy="${(p[3] * h).toFixed(1)}" r="${(p[4] * h).toFixed(1)}" fill="${T_COL[p[1]]}"/>`)).join('');
-  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><rect width="${w}" height="${h}" rx="6" fill="#f6f1e4"/>`
+  return `<svg viewBox="0 0 ${w} ${h}" width="${w}" height="${h}" aria-hidden="true"><rect width="${w}" height="${h}" rx="6" fill="${(MAP[id] || MAP.feld).winter ? '#eaf3fa' : '#f6f1e4'}"/>`
     + `<rect width="${w / 2}" height="${h}" rx="6" fill="#3f7cff" opacity=".08"/><rect x="${w / 2}" width="${w / 2}" height="${h}" fill="#ff4d4d" opacity=".08"/>${parts}`
     + `<line x1="${w / 2}" y1="2" x2="${w / 2}" y2="${h - 2}" stroke="#333" stroke-dasharray="3 3" opacity=".35"/></svg>`;
 }

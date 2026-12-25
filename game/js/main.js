@@ -239,7 +239,7 @@ const ui = createUI(game);
 /* ---------- Szenen ---------- */
 function clearWorld() {
   clearBattle(world);
-  world.contested = false;
+  world.contested = false; world.winter = false;
   world.terr.fill(0); world.towner.fill(0); world.whp.fill(0);
   undoStack.length = 0;
   renderer.fx.clear(); markAll(); rebuildHash(world);

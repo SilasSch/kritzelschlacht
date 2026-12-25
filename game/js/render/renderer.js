@@ -18,6 +18,7 @@ import { DODGE, DODGE_KINDS } from '../dodge.js';
 import { createFx } from './fx.js';
 import { TRACER } from './fxcore.js';   // Schüsse-Overhaul: Leuchtspur der Kugeln je Schütze
 import { createWords } from './words.js';
+import { createSnow } from './snow.js';
 import { createWeather } from './weather.js';   // Regen als Kritzel-Striche (25.11.)
 import { createFog } from './fog.js';   // Nebelbänke (25.12.)
 import { tr } from '../i18n.js';
@@ -80,6 +81,7 @@ export function createRenderer(canvasHost) {
   const EDGE_BG = 0xeceef4, PAPER_LINE = 0xd9dce6;
   const fx = createFx({ layers: L, app });   // Effekte: Decals, Bodenlicht, Partikel, Wackeln
   const weather = createWeather({ app, scene, layer: L.decals });   // Regen: Spritzer am Boden, Striche über dem Bild
+  const snow = createSnow({ app });   // Winterkarte: Flocken über dem Bild
   const fog = createFog({ scene, before: L.overlay });   // Nebel: über den Einheiten, unter Pinsel und Beschriftung
 
   /* ---------- Gelände (Offscreen-Canvas, Code aus drawTerrain) ---------- */
@@ -171,13 +173,14 @@ void main() {
   let terrChanged = false, terrForce = false, terrPaint = false, terrUpT = -1;
 
   function drawTerrain(world, x0, y0, x1, y1) {
-    const { terr, whp } = world;
+    const { terr, whp } = world, winter = world.winter === true;
     x0 = clamp(x0, 0, GW - 1); x1 = clamp(x1, 0, GW - 1); y0 = clamp(y0, 0, GH - 1); y1 = clamp(y1, 0, GH - 1);
     const c = tctx; c.save(); c.setTransform(res, 0, 0, res, 0, 0);
     const px0 = x0 * CELL, py0 = y0 * CELL, pw = (x1 - x0 + 1) * CELL, ph = (y1 - y0 + 1) * CELL;
     c.beginPath(); c.rect(px0, py0, pw, ph); c.clip(); c.clearRect(px0, py0, pw, ph);
+    if (winter) { c.fillStyle = '#eef5fb'; c.fillRect(px0, py0, pw, ph); }   // Schneedecke statt Papier
     const ax0 = Math.max(0, x0 - 2), ax1 = Math.min(GW - 1, x1 + 2), ay0 = Math.max(0, y0 - 2), ay1 = Math.min(GH - 1, y1 + 2);
-    const layers = [[1, 9.5, '#a8e6f0'], [1, 7, '#62b9ea'], [2, 9.5, '#ffb54d'], [2, 7, '#f2652f'], [3, 9, '#b5dfae'], [4, 8.6, '#5b5f69'], [4, 7.3, '#a3a8b2'], [5, 8.6, '#b9b2aa'], [5, 6.4, '#8f8780'], [6, 9, '#c9d3a4'], [6, 6.5, '#9fb06a'], [7, 9, '#9a958e'], [7, 6.6, '#c4c0b8'], [8, 9.2, '#c9bdad'], [8, 6.8, '#9c9083'], [9, 9.6, '#d9c987'], [9, 7, '#ece2b4']];
+    const layers = [[1, 9.5, '#a8e6f0'], [1, 7, '#62b9ea'], [2, 9.5, '#ffb54d'], [2, 7, '#f2652f'], [3, 9, winter ? '#cfe3dc' : '#b5dfae'], [4, 8.6, '#5b5f69'], [4, 7.3, '#a3a8b2'], [5, 8.6, '#b9b2aa'], [5, 6.4, '#8f8780'], [6, 9, '#c9d3a4'], [6, 6.5, '#9fb06a'], [7, 9, '#9a958e'], [7, 6.6, '#c4c0b8'], [8, 9.2, '#c9bdad'], [8, 6.8, '#9c9083'], [9, 9.6, '#d9c987'], [9, 7, '#ece2b4'], [10, 9.6, '#a9d3ea'], [10, 7.6, '#dff1fa']];
     for (const [id, rad, col] of layers) {
       c.fillStyle = col; c.beginPath(); let any = false;
       for (let gy = ay0; gy <= ay1; gy++) for (let gx = ax0; gx <= ax1; gx++) {
@@ -187,11 +190,16 @@ void main() {
       if (any) c.fill();
     }
     for (let gy = ay0; gy <= ay1; gy++) for (let gx = ax0; gx <= ax1; gx++) {
-      const i = gy * GW + gx, t = terr[i]; if (!t) continue;
+      const i = gy * GW + gx, t = terr[i]; if (!t && !winter) continue;
       const cx = gx * CELL + 5, cy = gy * CELL + 5, h = hh(gx, gy);
+      // Winter: flache Schneewehen (kurzer Bogen) auf freiem Boden
+      if (!t) { if (h < .022) { c.strokeStyle = '#bcd3e6'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(cx - 8, cy + 2); c.quadraticCurveTo(cx - 1, cy - 5 - h * 60, cx + 8, cy + 2); c.stroke(); } continue; }
       if (t === 1 && h < .05) { c.fillStyle = 'rgba(60,150,215,.35)'; c.beginPath(); c.ellipse(cx, cy, 14, 9, 0, 0, 7); c.fill(); }
       if (t === 2 && h < .1) { c.fillStyle = '#ffd36b'; c.beginPath(); c.arc(cx, cy, 2.4, 0, 7); c.fill(); }
-      if (t === 3 && h < .16) { E(c, cx, cy, 8.5, 8, '#4e9f5d', 1.6, '#2f6b3b'); E(c, cx - 2.5, cy - 2.5, 3, 2.6, '#6dbd78', 0); }
+      if (t === 3 && h < .16) { E(c, cx, cy, 8.5, 8, '#4e9f5d', 1.6, '#2f6b3b'); if (winter) E(c, cx - .5, cy - 3.6, 6.2, 3.6, '#fff', 1, '#a9c4d6'); else E(c, cx - 2.5, cy - 2.5, 3, 2.6, '#6dbd78', 0); }
+      // Eis: schräge Glanzstriche, selten ein Riss
+      if (t === 10 && h < .07) { c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.moveTo(cx - 6, cy + 5); c.lineTo(cx + 4, cy - 5); c.moveTo(cx + 1, cy + 5); c.lineTo(cx + 6, cy); c.stroke(); }
+      if (t === 10 && h > .991) { c.strokeStyle = '#86bbd9'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(cx - 9, cy - 4); c.lineTo(cx - 3, cy); c.lineTo(cx - 1, cy - 3); c.lineTo(cx + 5, cy + 3); c.lineTo(cx + 10, cy + 2); c.moveTo(cx - 3, cy); c.lineTo(cx - 5, cy + 6); c.stroke(); }
       if (t === 4 && h < .3 && whp[i] >= 70) { c.fillStyle = '#8d929c'; c.beginPath(); c.ellipse(cx + (h - .15) * 14, cy + (h - .15) * 6, 3.4, 2.3, 0, 0, 7); c.fill(); }
       if (t === 6 && h < .22) {   // Dornen: kleine Zickzack-Ranken mit Stacheln
         c.strokeStyle = '#4f5e2c'; c.lineWidth = 1.3; c.beginPath(); c.moveTo(cx - 5, cy + 2); c.lineTo(cx - 2, cy - 2); c.lineTo(cx + 1, cy + 2); c.lineTo(cx + 4, cy - 2); c.stroke();
@@ -1083,6 +1091,7 @@ void main() {
     scene.scale.set(cam.zoom);
     scene.position.set((off.x - cam.x) * cam.zoom, (off.y - cam.y) * cam.zoom);
     weather.frame(world, cam, t);
+    snow.frame(world, cam, t);
     fog.frame(world, t);
     if (paperW !== world.W || paperH !== world.H) {
       paperW = world.W; paperH = world.H;

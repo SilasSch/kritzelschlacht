@@ -164,7 +164,7 @@ export function buildMission(world, i) {
   const m = typeof i === 'number' ? CHAPTERS[0].levels[i] : typeof i === 'string' ? levelById(i) : i;
   clearBattle(world);
   world.terr.fill(0); world.towner.fill(0); world.whp.fill(0); touchTerrain(world);
-  world.contested = false; world.teamMode = true;
+  world.contested = false; world.teamMode = true; world.winter = false;
   const { W, H } = world, fx = f => frameX(world, f) / W;
   for (const p of m.place) {
     switch (p[0]) {

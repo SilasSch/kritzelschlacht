@@ -15,7 +15,7 @@ import { SHAPES, SHAPE_MIN_UNITS } from './shapes.js';
 import { UNIT_CAP } from './paint.js';
 import { RULES, RULE_IDS, MAP_IDS, ruleDef, ruleAllows, ruleBudget, draw, resolveVote, rulePool, RULE_GROUP_IDS } from './rules.js';
 
-export const PROTO = 3;   // 2: Abstimmung über Regel und Karte; 3: Einstellungen der Partie (set) und Regeländerung im Spiel
+export const PROTO = 4;   // 2: Abstimmung über Regel und Karte; 3: Einstellungen der Partie (set) und Regeländerung im Spiel; 4: Winterkarte
 export const ROOM_PREFIX = 'ks1v1-';
 // cfg.cat ist die id einer Regel (rules.js); die vier Kategorien sind Regeln mit derselben id
 export const ONLINE_CATS = RULE_IDS;

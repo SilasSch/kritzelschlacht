@@ -29,6 +29,7 @@ export function createWorld(W, H, seed = 1) {
     tempWalls: [], casts: [], castNext: 1,
     // Von Anfang an da (später angehängte Felder ändern die Form der Welt, V8 verwirft dann optimierten Code)
     dead: 0, contested: false, lastWinT: -9,
+    winter: false,   // Winterkarte (rules.applyMap): nur Darstellung (Schnee), die Simulation liest es nicht
   };
   makeHash(world);
   return world;
@@ -36,8 +37,8 @@ export function createWorld(W, H, seed = 1) {
 
 // Felder in u.rv (Float64Array): Sammelpunkt der Flucht x/y, world.time seiner Wahl (−9 = keiner), dort angekommen (0/1),
 // Drossel des Fluchtbeginns (s; morale.js, #50); Scharfschütze: Zeit im laufenden Zurückweichen, Sperre danach, Abklingzeit
-// des Messers (s; combat.js, #51)
-export const RV_X = 0, RV_Y = 1, RV_T = 2, RV_IN = 3, RV_CK = 4, RV_BACK = 5, RV_BCD = 6, RV_KNIFE = 7, RV_SYNT = 8, RV_MARK = 9, RV_KLINGE = 10, RV_SYNFX = 11, RV_DRUM = 12, RV_SHOVE = 13, RV_N = 14;
+// des Messers (s; combat.js, #51); RV_GX/RV_GY: Laufgeschwindigkeit, die auf Eis nachrutscht (px/s; physics.integrate)
+export const RV_X = 0, RV_Y = 1, RV_T = 2, RV_IN = 3, RV_CK = 4, RV_BACK = 5, RV_BCD = 6, RV_KNIFE = 7, RV_SYNT = 8, RV_MARK = 9, RV_KLINGE = 10, RV_SYNFX = 11, RV_DRUM = 12, RV_SHOVE = 13, RV_GX = 14, RV_GY = 15, RV_N = 16;
 
 // Fraktion: im Teammodus das Team, sonst die Art u.kin (beim Spawn der Typ; Ghule tragen die ihres Vampirs, Spez. #32)
 export const factionOf = (world, u) => (world.teamMode ? u.team : u.kin);

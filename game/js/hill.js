@@ -11,7 +11,7 @@
 //   König  = { a: Armee (packArmy, Blau), by: Spieler-id, n: Name, at: Zeit der Krönung (ms), def: abgewehrte Angriffe }
 //   hist   = [{ by, n, at, until, def }], neueste zuerst, höchstens HIST_MAX
 //   last   = { a: Armee des gestürzten Königs (Blau), b: Armee des Siegers (Rot), n: Sieger, old: Gestürzter, seed }
-import { RULE_IDS, MAP_IDS } from './rules.js';
+import { RULE_IDS, mapsAt } from './rules.js';
 import { unpackArmy, packArmy, battleList } from './online.js';
 import { hashStr } from './daily.js';
 import { cleanName } from './dailyboard.js';
@@ -25,8 +25,8 @@ export const HILL_RULES = [{ path: HILL_COLL, read: 'view', write: 'interact' }]
 
 // Regel, Karte und Budget des Tages (für alle gleich)
 export function hillCfg(date) {
-  const h = hashStr('kritzel-hill|' + date);
-  return { r: 1, cat: RULE_IDS[h % RULE_IDS.length], map: MAP_IDS[(h >>> 8) % MAP_IDS.length], budget: HILL_BUDGET, seed: 0 };
+  const h = hashStr('kritzel-hill|' + date), maps = mapsAt(date);
+  return { r: 1, cat: RULE_IDS[h % RULE_IDS.length], map: maps[(h >>> 8) % maps.length].id, budget: HILL_BUDGET, seed: 0 };
 }
 // Saat des Kampfs gegen den König (fest je Regentschaft)
 export const hillSeed = (date, king) => hashStr(`kritzel-hill-fight|${date}|${king ? king.at : 0}`) | 0;

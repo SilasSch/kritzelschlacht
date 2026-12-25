@@ -12,7 +12,7 @@ import { HELI_CRASH_R, DRAGON_CRASH_R, MUZZLE_Z } from '../combat.js';
 import { shade } from './rig.js';
 import { projScreen, BOSS, BOSS_VIS, CHANNEL_LIFT } from './pose.js';
 import { METEOR, WIND } from '../spells.js';
-import { cellIndex } from '../world.js';
+import { cellIndex, RV_GX, RV_GY } from '../world.js';
 import { SYN_COL } from '../synergy.js';
 
 export const FX_CAP = 3000;
@@ -126,7 +126,9 @@ export const BLAST_FX = { RING: 1.15, RING_T: .32, CLODS: 5, CLOD_COL: 0x6b5a48 
    aus Tropfen, weiße Gischt und zwei flache Ringe. */
 export const WADE = { T: .6, BOW_T: .22, BOW_L: 8, MAX: 80, R0: .9, R1: 2.2, LIFE: .9, ALPHA: .55, BOW_V: 8, COL: 0xf2fbff };
 export const FOUNTAIN = { drops: 22, column: 5, spray: 3, col: 0x3f9ad8, foam: 0xf2fbff };
-const WATER_ID = 1;
+const WATER_ID = 1, ICE_ID = TERRAIN.eis.id;
+// Schlitterspuren auf Eis: wer dort schneller als V px/s gleitet, als er will, zieht alle T s zwei kurze Kratzer (Partikel 'bow')
+export const SKID = { T: .09, V: 16, L: 7, LIFE: .7, MAX: 60, COL: 0x7fb4d4 };
 
 // Glut je Explosion: 14 bis 22, mit dem Radius mehr
 export const emberCount = R => 14 + Math.min(8, Math.round((R > 0 ? R : 0) / 10));
@@ -549,7 +551,7 @@ export function createFxCore(hooks = {}, opt = {}) {
   }
 
   // Ringe und Bugwellen der Watenden (WADE); Takt je Einheit aus der Uhr wadeClk, versetzt nach id
-  let waterVer = -1, hasWater = false, wadeClk = 0, wadeN = 0;
+  let waterVer = -1, hasWater = false, hasIce = false, wadeClk = 0, wadeN = 0;
   const tick = (ph, T, dt) => Math.floor((wadeClk - ph) / T) !== Math.floor((wadeClk - dt - ph) / T);
   function wading(world, dt) {
     const us = world.units, terr = world.terr, W = WADE;
@@ -572,6 +574,23 @@ export function createFxCore(hooks = {}, opt = {}) {
       }
     }
     wadeN = n;
+  }
+
+  function skidding(world, dt) {
+    const us = world.units, terr = world.terr, S = SKID;
+    for (let i = 0, n = 0; i < us.length && n < S.MAX; i++) {
+      const u = us[i];
+      if (!u.alive || u.T.fly || u.z > 1 || !u.rv || terr[cellIndex(world, u.x, u.y)] !== ICE_ID) continue;
+      const vx = u.rv[RV_GX] + u.vx, vy = u.rv[RV_GY] + u.vy;
+      if (Math.hypot(vx - (u.mx || 0), vy - (u.my || 0)) < S.V || Math.hypot(vx, vy) < S.V || !tick((u.id * .6180339887) % 1 * S.T, S.T, dt)) continue;
+      const a = Math.atan2(vy, vx), r = u.T.r;
+      for (const s of [-.4, .4]) {
+        const p = add('bow', u.x - Math.sin(a) * r * s, u.y + r * .8 + Math.cos(a) * r * s * .5, S.LIFE, S.L, S.COL);
+        if (!p) return;
+        p.rot = a; p.a0 = .8;
+      }
+      n++;
+    }
   }
 
   // Bug-MG des Panzers (shot mit mg, Nachtrag 7, #49): Mündungsfeuer als kurzer Stern in Schussrichtung (zwei Striche und
@@ -1445,9 +1464,10 @@ export function createFxCore(hooks = {}, opt = {}) {
     if (world && dt > 0 && world.casts) for (let k = 0; k < world.casts.length && k < SPELL_FX.CAST_FX_MAX; k++) castFx(world.casts[k], dt);
     // Waten im Wasser (siehe WADE): nur wenn die Karte Wasser hat (gezählt bei jeder Geländeänderung)
     if (world && dt > 0 && world.units && world.terr) {
-      if (world.terrainVersion !== waterVer) { waterVer = world.terrainVersion; hasWater = world.terr.indexOf(WATER_ID) >= 0; }
+      if (world.terrainVersion !== waterVer) { waterVer = world.terrainVersion; hasWater = world.terr.indexOf(WATER_ID) >= 0; hasIce = world.terr.indexOf(ICE_ID) >= 0; }
       wadeClk += dt;
       if (hasWater) wading(world, dt);
+      if (hasIce) skidding(world, dt);
     }
     // brennende Einheiten: höchstens BURN_FX_UNITS je Bild, reihum ab burnCursor
     if (world && dt > 0 && world.units) {

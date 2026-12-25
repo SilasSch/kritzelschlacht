@@ -15,7 +15,7 @@ import { TROLL, CYCLOPS, UNICORN, stepTroll, stepTrail, stepAura, stepAsh, stepF
 // --- Task 5: Tiere ---
 import { stepAnimal, animalPassive, eagleStep, pteraStep, PTERA, CROC } from './abilities.js';
 import { stepKingAura, kingFall, KING, lobTarget, LOB } from './abilities.js';
-import { igniteArea, igniteUnder } from './wildfire.js';
+import { igniteArea, igniteUnder, breakIce } from './wildfire.js';
 import { SYN, SB, stepSynergy, synFx, ZANGE_A, ZANGE_B, FELD_A, JAGD_A, SCHRECK_A, KLEBRIG_A } from './synergy.js';
 import { RV_MARK, RV_KLINGE } from './world.js';
 import { aloft, unseen, chaseAir, groundMelee } from './world.js';
@@ -191,6 +191,7 @@ export function rangeAt(world, u) {
   return world.weather === 'nebel' && T.range >= 60 && !T.heal ? r * WEATHER.FOG : r;
 }
 export const RUBBLE_COVER = .75;
+export const ICE_BREAK = .5;   // Explosionen ab CRATER.MIN_R px brechen Eis bis R · ICE_BREAK px auf (wildfire.breakIce)
 const PATH_RANGE_PAD = 20;   // px: so weit über den Punkt in Reichweite hinaus prüfen Fernkämpfer die Linie
 const PATH_STUCK_T = 3;      // s Festsitzen an einer dünnen Mauer, nach denen trotz Weg eingeschlagen wird
 const WALL_CELL_HP = 140;    // world.setCell: Leben einer Mauerzelle
@@ -423,7 +424,7 @@ export function blast(world, x, y, R, dmg, f, src, kind, wallMul, gen = -1) {
     }
     if (any) emit(world, { type: 'terrain', gx0: Math.max(0, g0x - 1), gy0: Math.max(0, g0y - 1), gx1: Math.min(GW - 1, g1x + 1), gy1: Math.min(GH - 1, g1y + 1) });
   }
-  if ((kind === 'blast' || kind === 'rocket') && R >= CRATER.MIN_R) crater(world, x, y, R * CRATER.K);
+  if ((kind === 'blast' || kind === 'rocket') && R >= CRATER.MIN_R) { crater(world, x, y, R * CRATER.K); breakIce(world, x, y, R * ICE_BREAK); }
   // water: Einschlag im Wasser (Nachtrag 7, #48), die Effekte zeigen dann eine Fontäne statt Staub und Krater
   emit(world, { type: 'blast', x, y, R, kind, shake: kind === 'fire' ? 3 : 5, water: world.terr[cellIndex(world, x, y)] === WATER_ID });
   sound(world, kind === 'fire' ? 'fire' : 'boom');

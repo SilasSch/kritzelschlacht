@@ -4,6 +4,7 @@ import { spawn } from '../world.js';
 import { UNITS } from '../data.js';
 import { placeRect, placeCircle, tRect, tCircle } from '../sim.js';
 import { FORM } from '../formation.js';
+import { applyMap } from '../rules.js';
 
 export const SCENES = {
   // Ideenrunde 18.11.: Waldbrand (Magier schießen Feuerbälle in einen Wald voller Krieger), König mit Kriegern,
@@ -20,6 +21,10 @@ export const SCENES = {
     placeRect(world, 'krieger', 14, .62, .25, .66, .75, 'rot'); spawn(world, 'lama', world.W * .78, world.H * .3, 'rot');
   },
   flamme(world) { world.teamMode = true; tRect(world, 'wald', .5, .15, .62, .4); placeRect(world, 'flamme', 8, .3, .35, .36, .65, 'blau'); placeRect(world, 'krieger', 30, .55, .3, .66, .7, 'rot'); },
+  // Eis (25.12.): Reiter und Krieger rutschen in Ritter; Grenadiere brechen Löcher hinein
+  eis(world) { world.teamMode = true; tRect(world, 'eis', .28, .12, .72, .88); placeRect(world, 'reiter', 10, .14, .3, .2, .7, 'blau'); placeRect(world, 'krieger', 20, .22, .3, .27, .7, 'blau'); placeRect(world, 'ritter', 12, .6, .3, .66, .7, 'rot'); placeRect(world, 'grenadier', 6, .74, .38, .78, .62, 'rot'); },
+  // Winterkarte (rules.js) mit gemischten Armeen
+  winter(world) { applyMap(world, 'winter'); world.teamMode = true; for (const [t, x0, x1, m] of [['blau', .2, .27, 1], ['rot', .8, .73, -1]]) { placeRect(world, 'reiter', 8, Math.min(x0, x1) + m * .06, .3, Math.max(x0, x1) + m * .06, .7, t); placeRect(world, 'krieger', 18, Math.min(x0, x1), .3, Math.max(x0, x1), .7, t); placeRect(world, 'grenadier', 6, x0 - m * .06 - .02, .36, x0 - m * .06 + .02, .64, t); spawn(world, 'mammut', world.W * x1, world.H * .5, t); } },
   dornen(world) { world.teamMode = true; tRect(world, 'dornen', .45, .25, .55, .75); placeRect(world, 'krieger', 20, .3, .35, .36, .65, 'blau'); placeRect(world, 'schuetze', 10, .7, .35, .74, .65, 'rot'); },
   stinktier(world) { world.teamMode = true; placeRect(world, 'stinktier', 12, .3, .35, .36, .65, 'blau'); placeRect(world, 'krieger', 20, .62, .3, .7, .7, 'rot'); },
   trommler(world) { world.teamMode = true; placeRect(world, 'krieger', 16, .3, .35, .36, .65, 'blau'); placeRect(world, 'trommler', 2, .22, .45, .24, .55, 'blau'); placeRect(world, 'krieger', 20, .64, .35, .7, .65, 'rot'); },

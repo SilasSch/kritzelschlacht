@@ -2,7 +2,7 @@
 // Sonderregel für die eigenen Einheiten (rules.js) kommen aus der Saat der Woche. Ziel: mit möglichst wenig Punkten
 // gewinnen. Drei Sterne bis par (80 % der Gegnerpunkte), zwei bis 1,25 × par. Rein bis auf das Aufstellen.
 import { quickPlan, placeQuick, planCost } from './quick.js';
-import { RULES, MAPS, applyMap } from './rules.js';
+import { RULES, mapsAt, applyMap } from './rules.js';
 import { UNITS } from './data.js';
 import { seeded } from './waves.js';
 
@@ -22,8 +22,8 @@ const hash = s => { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0
 
 // Level der Woche (ohne Gegner; die stellt placeWeekly auf)
 export function weeklyLevel(key = weekKey()) {
-  const rand = seeded(hash('kritzel-woche-' + key));
-  const rule = POOL[rand() * POOL.length | 0], map = MAPS[rand() * MAPS.length | 0];
+  const rand = seeded(hash('kritzel-woche-' + key)), maps = mapsAt(key);
+  const rule = POOL[rand() * POOL.length | 0], map = maps[rand() * maps.length | 0];
   const plan = quickPlan(WEEKLY.ENEMY, rand, 'rot', t => UNITS[t].cost <= 12);
   const pts = Math.round(planCost(plan) * 10) / 10;
   return {

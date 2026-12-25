@@ -25,7 +25,7 @@ import { unpackArmy, budgetOf, roundDef, packUnits, PAINT_TYPES } from './online
 import { unpackBot, botName, isLevel, BOT_LEVELS } from './bot.js';
 import { cleanName } from './dailyboard.js';
 
-export const PROTO = 2;   // 2 (25.11.): KI-Mitspieler (bots in der presence des Hosts)
+export const PROTO = 3;   // 2 (25.11.): KI-Mitspieler (bots in der presence des Hosts); 3: Winterkarte
 export const KS = 'ks2v2';
 export const ROOM_PREFIX = 'ks2v2-';
 export const MODES = ['staffel', 'feld'];

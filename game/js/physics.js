@@ -10,7 +10,7 @@
 // (stepCorpses); sie sind für Einheiten und untereinander kein Hindernis. Mauerbrocken (world.debris,
 // angelegt von combat.hitWall) fliegen genauso, berühren aber nur Boden und Mauern (stepDebris).
 import { CELL, HASH_CELL, TERRAIN, TERR_SPEED } from './data.js';
-import { cellIndex } from './world.js';
+import { cellIndex, RV_GX, RV_GY } from './world.js';
 import { hurt, crash } from './combat.js';
 
 export const GRAVITY = 900;          // px/s²
@@ -28,9 +28,12 @@ export const FLY_VZ = 120;           // Flieger steigen und sinken zu ihrer Flug
 const HC = HASH_CELL;
 const clamp = (v, a, b) => (v < a ? a : v > b ? b : v);
 const SLOW = .6;   // Lama-Spucke (combat.SPIT.SLOW, hier ohne Import wegen der Ladereihenfolge)
-const WATER = TERRAIN.wasser.id, LAVA = TERRAIN.lava.id, WALL = TERRAIN.mauer.id, THORNS = TERRAIN.dornen.id;
+const WATER = TERRAIN.wasser.id, LAVA = TERRAIN.lava.id, WALL = TERRAIN.mauer.id, THORNS = TERRAIN.dornen.id, ICE_ID = TERRAIN.eis.id;
 // Dornenhecke: DPS Schaden je Sekunde am Boden, nicht ab Masse HEAVY (Panzer, Elefant, Mechs, T-Rex)
 export const THORN = { DPS: 6, HEAVY: 20 };
+// Eis (25.12.): das Lauftempo folgt der Wunschbewegung nur mit GRIP je s (etwa Tempo/GRIP px Bremsweg), Stöße reiben mit
+// FRICTION statt GROUND_FRICTION (gut 2,5-mal so weit). Leichen rutschen mit CORPSE statt C_FRICTION und GRIP_CORPSE statt C_GRIP.
+export const ICE = { GRIP: 2, FRICTION: 3, CORPSE: 1, GRIP_CORPSE: 25 };
 
 /* ---------- Impuls ---------- */
 // v += I / Masse. Bei iz > 0 hebt der Körper ab; peakZ wird ab hier gemessen.
@@ -47,6 +50,7 @@ export function applyImpulse(u, ix, iy, iz = 0) {
 export function integrate(world, dt) {
   const terr = world.terr, W = world.W, H = world.H;
   const fr = Math.exp(-GROUND_FRICTION * dt), drag = Math.exp(-AIR_DRAG * dt);
+  const iceFr = Math.exp(-ICE.FRICTION * dt), iceK = 1 - Math.exp(-ICE.GRIP * dt);
   for (const u of world.units) {
     if (!u.alive) continue;
     if (u.ride !== null) { u.px = u.x; u.py = u.y; continue; }   // Urzeit: Reiter sitzt auf dem Dino (abilities.stepRider)
@@ -58,7 +62,7 @@ export function integrate(world, dt) {
       u.vz = 0;
       wx = u.mx * u.spdMul * (u.slowT > 0 ? SLOW : 1); wy = u.my * u.spdMul * (u.slowT > 0 ? SLOW : 1);
     } else if (u.state === 'air') {
-      f = drag;
+      f = drag; u.rv[RV_GX] = 0; u.rv[RV_GY] = 0;
       u.vz -= GRAVITY * dt; u.z += u.vz * dt;
       if (u.z > u.peakZ) u.peakZ = u.z;
       if (u.z <= 0 && u.vz < 0) land(world, u);
@@ -86,6 +90,13 @@ export function integrate(world, dt) {
         else if ((mx !== 0 || my !== 0) && lavaGuard(world, u, mx, my)) { mx = LV.x; my = LV.y; }
         wx = mx * sp * u.spdMul * (u.slowT > 0 ? SLOW : 1); wy = my * sp * u.spdMul * (u.slowT > 0 ? SLOW : 1);
       }
+      // Eis: das Tempo vom letzten Schritt rutscht nach. Der Ausweich-Hüpfer (dodge.js) behält seine geprüfte Weite.
+      const rv = u.rv;
+      if (tt === ICE_ID) {
+        wx = rv[RV_GX] + (wx - rv[RV_GX]) * iceK; wy = rv[RV_GY] + (wy - rv[RV_GY]) * iceK;
+        if (!(u.hopT > 0)) f = iceFr;
+      }
+      rv[RV_GX] = wx; rv[RV_GY] = wy;
     }
     const vx = wx + u.vx, vy = wy + u.vy;
     u.vx *= f; u.vy *= f;
@@ -234,8 +245,8 @@ export function collideWalls(world, u, dt = 1 / 60) {
         cx = nx; cy = ny;
       }
       u.x = cx; u.y = cy;
-      if (bx) u.vx = 0;
-      if (by) u.vy = 0;
+      if (bx) { u.vx = 0; u.rv[RV_GX] = 0; }
+      if (by) { u.vy = 0; u.rv[RV_GY] = 0; }
       blocked = bx || by;
       if (terr[cellIndex(world, u.x, u.y)] === WALL) unstick(world, u);
       // Lavakante (Nachtrag 5, #42): wer läuft oder nur vom Gedränge geschoben wird (Fremdgeschwindigkeit unter
@@ -291,10 +302,10 @@ function fall(b, dt, drag) {
   b.z = 0; return true;
 }
 function bounce(b) { const impact = -b.vz; b.vz = impact > C_BOUNCE_V ? impact * C_BOUNCE : 0; }
-function slide(b, dt, fr, rb) {
+function slide(b, dt, fr, rb, grip = C_GRIP) {
   const v = Math.hypot(b.vx, b.vy);
   if (v < C_REST_V) return false;
-  const k = Math.max(0, v * fr - C_GRIP * dt) / v;
+  const k = Math.max(0, v * fr - grip * dt) / v;
   b.vx *= k; b.vy *= k; b.vrot *= rb;
   return true;
 }
@@ -372,7 +383,7 @@ function settle(world, c, tt) {
 
 export function stepCorpses(world, dt) {
   const list = world.corpses, terr = world.terr;
-  const drag = Math.exp(-AIR_DRAG * dt), fr = Math.exp(-C_FRICTION * dt), rb = Math.exp(-C_ROT_BRAKE * dt);
+  const drag = Math.exp(-AIR_DRAG * dt), fr = Math.exp(-C_FRICTION * dt), rb = Math.exp(-C_ROT_BRAKE * dt), iceFr = Math.exp(-ICE.CORPSE * dt);
   // Deckel: die ältesten (vorne in der Liste) Körper über CORPSE_CAP und Teile über PART_CAP verblassen
   let bodies = 0;
   for (let i = 0; i < list.length; i++) if (list[i].kind === 'body') bodies++;
@@ -403,7 +414,7 @@ export function stepCorpses(world, dt) {
         }
       } else {
         const tt = terr[cellIndex(world, c.x, c.y)];
-        if (liquid(tt) || !slide(c, dt, fr, rb)) { settle(world, c, tt); list[n++] = c; continue; }
+        if (liquid(tt) || !(tt === ICE_ID ? slide(c, dt, iceFr, rb, ICE.GRIP_CORPSE) : slide(c, dt, fr, rb))) { settle(world, c, tt); list[n++] = c; continue; }
       }
       advance(world, c, dt);
     } else if (terr[cellIndex(world, c.x, c.y)] === WALL) {

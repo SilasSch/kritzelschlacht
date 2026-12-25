@@ -15,7 +15,7 @@ import { query, touchTerrain } from './world.js';
 import { ignite } from './combat.js';
 
 export const WILDFIRE = { BURN_T: 5, SPREAD_DT: .5, SPREAD_P: .3, IGNITE_R: 26, UNIT_GEN: 2, FX_HZ: 3 };
-const WALD = TERRAIN.wald.id, ASH = TERRAIN.asche.id;
+const WALD = TERRAIN.wald.id, ASH = TERRAIN.asche.id, ICE_ID = TERRAIN.eis.id, WATER = TERRAIN.wasser.id;
 
 function cells(world) {
   const n = world.GW * world.GH;
@@ -34,8 +34,27 @@ export function igniteCell(world, i) {
   return true;
 }
 
+// Eis bis R px um (x, y) bricht oder taut zu Wasser (Feuer: igniteArea; Explosionen: combat.blast)
+export function breakIce(world, x, y, R) {
+  const { GW, GH, terr } = world;
+  const gx0 = Math.max(0, (x - R) / CELL | 0), gx1 = Math.min(GW - 1, (x + R) / CELL | 0);
+  const gy0 = Math.max(0, (y - R) / CELL | 0), gy1 = Math.min(GH - 1, (y + R) / CELL | 0);
+  let any = false;
+  for (let gy = gy0; gy <= gy1; gy++) for (let gx = gx0; gx <= gx1; gx++) {
+    const i = gy * GW + gx;
+    if (terr[i] !== ICE_ID || (gx * CELL + 5 - x) ** 2 + (gy * CELL + 5 - y) ** 2 > R * R) continue;
+    terr[i] = WATER; any = true;
+  }
+  if (!any) return false;
+  touchTerrain(world);
+  world.events.push({ type: 'terrain', gx0: Math.max(0, gx0 - 1), gy0: Math.max(0, gy0 - 1), gx1: Math.min(GW - 1, gx1 + 1), gy1: Math.min(GH - 1, gy1 + 1) });
+  world.events.push({ type: 'splash', x, y });
+  return true;
+}
+
 // Waldzellen bis R px um (x, y) entzünden (Feuer-Explosion)
 export function igniteArea(world, x, y, R = WILDFIRE.IGNITE_R) {
+  breakIce(world, x, y, R);
   const { GW, GH, terr } = world;
   const gx0 = Math.max(0, (x - R) / CELL | 0), gx1 = Math.min(GW - 1, (x + R) / CELL | 0);
   const gy0 = Math.max(0, (y - R) / CELL | 0), gy1 = Math.min(GH - 1, (y + R) / CELL | 0);
@@ -47,7 +66,7 @@ export function igniteArea(world, x, y, R = WILDFIRE.IGNITE_R) {
   }
 }
 
-// Brennende Einheit am Boden auf (x, y): Waldzelle darunter entzünden
+// Brennende Einheit am Boden auf (x, y): Waldzelle darunter entzünden (Eis taut nur unter Feuerstrahl und Feuerball)
 export function igniteUnder(world, x, y) {
   const gx = x / CELL | 0, gy = y / CELL | 0;
   if (gx < 0 || gy < 0 || gx >= world.GW || gy >= world.GH) return;

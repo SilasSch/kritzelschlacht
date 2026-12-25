@@ -150,7 +150,9 @@ if (cmd === 'missions') {
     }
   }
 } else {
+  const ONLY = process.env.DUELS ? process.env.DUELS.split(',') : null;   // DUELS="mg>laserbot,tesla>biene": nur diese Konter
   for (const [a, b, pts] of COUNTERS) {
+    if (ONLY && !ONLY.includes(`${a}>${b}`)) continue;
     let wins = 0, spent = 0;
     for (let s = 1; s <= runs; s++) { const r = runDuel(a, b, pts, 500 + s); if (r.win) wins++; spent = r.spent; }
     const note = wins / runs < DUEL_MIN ? 'FAIL (< 3/4 wins)' : '';

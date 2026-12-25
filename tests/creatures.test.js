@@ -49,7 +49,7 @@ test('Daten: fünf neue malbare Kreaturen in Mythisch (9 mit Tasten 1–9), Fros
   assert.equal(ABILITY.hexe.cd, 14); assert.equal(FROG.T, 5);
   for (const t of ['troll', 'zyklop', 'phoenix', 'einhorn', 'frosch']) assert.ok(!ABILITY[t], t);
   assert.ok(UNITS.hexe.fly && UNITS.hexe.flyZ === 24); assert.ok(UNITS.phoenix.fly && UNITS.phoenix.flyZ === 26);
-  assert.equal(UNITS.hexe.dmg, 10); assert.equal(CYCLOPS.R, 34);
+  assert.equal(UNITS.hexe.dmg, 13); assert.equal(CYCLOPS.R, 34);
   assert.ok(isFire('phoenix')); assert.ok(RANGED.has('hexe'));
   for (const t of ['panzer', 'heli', 'drache', 'elefant', 'ghul']) assert.ok(FROG_IMMUNE.has(t), t);
 });
@@ -190,7 +190,7 @@ test('Hexe: verwandelt einen Ritter in einen Frosch, nach 5 s ist er wieder Ritt
   assert.notEqual(nearestEnemy(w3, k4), k3, 'Krieger greifen ihren verwandelten Kameraden nicht an'); void h3;
 });
 
-test('Hexe: fliegt auf 24 px, Nahkämpfer erreichen sie; Zauber hex gerade, grünlich, kein Feuer, 10 Schaden', () => {
+test('Hexe: fliegt auf 24 px, Nahkämpfer erreichen sie; Zauber hex gerade, grünlich, kein Feuer, Schaden der Hexe', () => {
   const w = mkWorld(), hx = spawn(w, 'hexe', 400, 400, 'blau'), k = spawn(w, 'krieger', 440, 400, 'rot');
   rebuildHash(w);
   run(w, 1);
@@ -202,11 +202,11 @@ test('Hexe: fliegt auf 24 px, Nahkämpfer erreichen sie; Zauber hex gerade, grü
   h2.tg = t; h2.rt = 9; h2.cd = 0; h2.abCd = 99; h2.lofWait = 0;
   think(w2, h2, DT);
   const p = w2.proj.find(q => q.kind === 'hex');
-  assert.ok(p, 'Zauber geschossen'); assert.equal(p.dmg, 10);
+  assert.ok(p, 'Zauber geschossen'); assert.equal(p.dmg, UNITS.hexe.dmg);
   const h0 = t.hp;
   for (let i = 0; i < 120 && w2.proj.includes(p); i++) stepProjectiles(w2, DT);
   const d = h0 - t.hp;
-  assert.ok(d >= 10 * .85 - 1e-9 && d <= 10 * 1.15 + 1e-9, `Schaden ${d}`);
+  assert.ok(d >= p.dmg * .85 - 1e-9 && d <= p.dmg * 1.15 + 1e-9, `Schaden ${d}`);
   assert.equal(t.burnT, 0, 'zündet nicht an');
   // Bildschirmlage des Zaubers (Renderer): wie gerade Schüsse
   const ps = projScreen({ ...p, t: 0 });

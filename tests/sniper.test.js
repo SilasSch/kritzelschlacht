@@ -75,8 +75,8 @@ test('Kein Auf und Ab: Schütze rückt langsam an, Scharfschütze legt sich nich
 });
 
 /* ---------- Nur im Liegen (Nachtrag 4, #36) ---------- */
-test('Werte laut Nachtrag 4: Schaden 90, Abklingzeit 4,5 s, Reichweite 456', () => {
-  assert.equal(UNITS.sniper.dmg, 90); assert.equal(UNITS.sniper.cd, 4.5); assert.equal(UNITS.sniper.range, 456);
+test('Werte laut Nachtrag 4: Schaden 90, Abklingzeit 5,2 s (25.12.), Reichweite 456', () => {
+  assert.equal(UNITS.sniper.dmg, 90); assert.equal(UNITS.sniper.cd, 5.2); assert.equal(UNITS.sniper.range, 456);
 });
 
 test('Schießt nie im Stehen oder beim Hinlegen/Aufstehen, auch in der ganzen Schlacht', async () => {

@@ -110,7 +110,8 @@ test('Lücke schließt: fällt einer aus der ersten Reihe, rückt ein Hintermann
 test('Auflösen vor dem Feind: näher als ENGAGE → charge, die Römer suchen sich Ziele', () => {
   const w = mk();
   const rs = block(w, 8, 400, 400, 'blau', 2);
-  for (let i = 0; i < 4; i++) spawn(w, 'krieger', 700, 370 + i * 20, 'rot');
+  // zäh: ein fliehender Krieger löst den Block sonst schon vorher auf (Jagd), und er bildet sich danach neu
+  for (let i = 0; i < 4; i++) spawn(w, 'krieger', 700, 370 + i * 20, 'rot').hp = 1000;
   run(w, .3);
   const f0 = formOf(w, rs[0]);
   assert.equal(f0.state, 'march');

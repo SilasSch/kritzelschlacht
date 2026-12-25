@@ -14,7 +14,7 @@ import { castSpell, spellReact, FIREBALL, STONE_WALL } from './spells.js';
 import { TROLL, CYCLOPS, UNICORN, stepTroll, stepTrail, stepAura, stepAsh, stepFrog, stepFrogCurse, phoenixAsh } from './abilities.js';
 // --- Task 5: Tiere ---
 import { stepAnimal, animalPassive, eagleStep, pteraStep, PTERA, CROC } from './abilities.js';
-import { stepKingAura, kingFall, KING } from './abilities.js';
+import { stepKingAura, kingFall, KING, lobTarget, LOB } from './abilities.js';
 import { igniteArea, igniteUnder } from './wildfire.js';
 import { SYN, SB, stepSynergy, synFx, ZANGE_A, ZANGE_B, FELD_A, JAGD_A, SCHRECK_A, KLEBRIG_A } from './synergy.js';
 import { RV_MARK, RV_KLINGE } from './world.js';
@@ -870,7 +870,7 @@ export function stepBurn(world, u, dt) {
 // Neues Gift frischt die Dauer auf, stapelt aber nicht (ein Wert je Ziel). Maschinen (Panzer, Hubschrauber) und Untote
 // (Ghule, data.UNDEAD) vergiftet es nicht.
 export const BEE_BULLET = 2.5, BEE_ZAP = 1.6, BEE_FIRE = 3;   // Feuer: sonst entzünden sich überlebende Bienen im Schwarm immer wieder
-export const POISON = { DPS: 5, T: 3 };
+export const POISON = { DPS: 4, T: 3 };
 const NO_POISON = new Set(['panzer', 'heli', 'jet', 'kampfdrohne', 'bomber']);
 export function poison(world, v, src) {
   if (!v.alive || NO_POISON.has(v.type) || UNDEAD.has(v.type)) return;
@@ -1419,6 +1419,10 @@ export function heliHover(world, u, nx, ny, d, reach) {
 // ax/ay (optional): geprüfter Zielpunkt für gerade Schüsse (siehe think)
 export function attack(world, u, t, d, dx, dy, ax, ay) {
   const T = u.T; if (u.cd > 0) return;
+  if (u.type === 'grenadier' || u.type === 'zyklop') {   // nicht in die eigenen Leute (LOB)
+    t = lobTarget(world, u, t, d);
+    if (!t) { u.cd = LOB.HOLD; return; }
+  }
   u.cd = T.cd * (.85 + world.rng() * .3);
   if (u.syn & SB.feuerschutz) u.cd *= SYN.FEUERSCHUTZ;   // Synergie: Soldat beim MG
   switch (u.type) {
@@ -1726,12 +1730,12 @@ function impact(world, p, v, cell, x, y, src) {
 /* ---------- Task 6: Kreaturen (Spez. #34) ----------
    Zyklop: Felsbrocken und unbeholfener Nahkampf; Hexe: Zauber 'hex'. Werte in abilities.js (CYCLOPS, FROG). */
 
-// Felsbrocken am Landepunkt: Explosion mit Radius p.R (Schaden, Abfall und Schleudern wie blast, trifft alle Bodentruppen,
-// keine Flieger; der Werfer ×0,5; Schadensart 'blast', also kein Schildblock und Deckung im Wald), dazu CYCLOPS.DEBRIS Brocken.
+// Felsbrocken am Landepunkt: Explosion mit Radius p.R (Schaden, Abfall und Schleudern wie blast, trifft alle Bodentruppen und
+// seit 25.12. auch Tiefflieger bis AIRBOMB_TOP (Geist, Hexe, Phönix, Bienen: er warf vorher endlos wirkungslos auf sie); der Werfer ×0,5; Schadensart 'blast', also kein Schildblock und Deckung im Wald), dazu CYCLOPS.DEBRIS Brocken.
 function landBoulder(world, p, src) {
   const x = p.x1, y = p.y1, R = p.R, dmg = p.dmg;
   query(world, x, y, R + MAX_R, v => {
-    if (v.T.fly) return;
+    if (v.T.fly && v.z > AIRBOMB_TOP) return;
     const dx = v.x - x, dy = v.y - y, d = Math.hypot(dx, dy);
     if (d > R + v.T.r) return;
     const fall = 1 - .5 * Math.min(1, d / R);

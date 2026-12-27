@@ -229,7 +229,6 @@ export function createUI(game) {
     if (vis('ovHot')) { click('hotCancel'); return; }
     if (vis('ovDuel')) { if (!click('duelCancel')) click('duelOk'); return; }
     if (vis('ovOnl')) { if (!click('onlStay') && !click('onlOk')) click('onlCancel'); return; }
-    if (vis('ovWelcome')) { click('welSkip'); return; }
     if (vis('ovBat')) { e.preventDefault(); hideBattleResult(); return; }
     if (game.replaying()) { e.preventDefault(); game.endReplay(); }
   });
@@ -468,7 +467,7 @@ export function createUI(game) {
     $('ovRes').hidden = false;
   }
 
-  function hideOverlays() { $('ovList').hidden = true; $('ovRes').hidden = true; $('ovBat').hidden = true; $('ovWelcome').hidden = true; document.body.classList.remove('bat-res'); closeLexicon(); }
+  function hideOverlays() { $('ovList').hidden = true; $('ovRes').hidden = true; $('ovBat').hidden = true; document.body.classList.remove('bat-res'); closeLexicon(); }
 
   function resetBattle() { stats.lostBlue = 0; stats.lostRed = 0; stats.heroK = 0; stats.heroType = null; stats.killers.clear(); }
 
@@ -532,10 +531,7 @@ export function createUI(game) {
   $('resVideo').onclick = () => { $('ovRes').hidden = true; game.videoReplay(); };   // Video (25.11.)
   $('batVideo').onclick = () => game.videoReplay();
   $('replaySkip').onclick = () => game.endReplay();
-  $('welTut').onclick = () => { $('ovWelcome').hidden = true; game.startTutorial(); };
-  $('welSkip').onclick = () => { $('ovWelcome').hidden = true; game.skipTutorial(); };
   $('listTut').onclick = () => { $('ovList').hidden = true; game.startTutorial(); };
-  function showWelcome() { $('ovWelcome').hidden = false; }
   function replayBar(on, txt) { $('replayBar').hidden = !on; if (txt) $('replayTxt').textContent = txt; }
   function updateRanges() { const b = $('misRange'); b.classList.toggle('on', game.showRanges); b.setAttribute('aria-pressed', String(game.showRanges)); }
   // Auswertung schließen (Esc oder Klick daneben): das Schlachtfeld bleibt zu sehen, der Reiter "Schlacht" zeigt sie wieder
@@ -680,6 +676,6 @@ export function createUI(game) {
     refresh, toast, banner, closeBanner, showResult, openMissionList, openChapters, openChapter, openCustomList,
     renderUnits, updateCounts, updateMission, updateMode, updateControls, syncBrush, buildChips,
     hideOverlays, resetBattle, onEvent, openLexicon, closeLexicon, lexiconOpen: () => !$('ovLex').hidden,
-    killers: () => stats.killers, lostBlue: () => stats.lostBlue, showWelcome, replayBar, updateRanges,
+    killers: () => stats.killers, lostBlue: () => stats.lostBlue, replayBar, updateRanges,
   };
 }

@@ -92,6 +92,11 @@ Beim Veröffentlichen `js/rules.js` mit hochladen.
 | Video | Ergebnis-Dialoge: Replay als WebM; im Artefakt über `capabilities.downloads` | `recorder.js` |
 | Wellenmodus, Wochenchallenge, Feldzug, Erfolge | Karten unter den Kapiteln (`ui/modes.js`), `save.waves`, `save.weekly`, `save.run`, `save.ach` | `waves.js`, `weekly.js`, `run.js`, `achievements.js`, `ui/run.js`, `ui/achievements.js` |
 | Wetter | Wolke oben (Sandkasten, freie Schlacht): Regen, Nebel; Missionen und Online immer klar | `combat.WEATHER`, `wildfire.js` |
+| Titelbild | beim Start und über den Schriftzug oben links; vier kleine Schlachten im Wechsel | `ui/title.js` |
+| Papierwelt | Papier und Gelände als ein Shader, Pflanzen im Wind, Schreibtisch ums Blatt; nur Optik | `render/ground.js`, `render/flora.js`, `render/desk.js` |
+| Bildqualität | senkt bei zu langsamer Grafikkarte Auflösung und Bodentakt | `render/quality.js` |
+| Kampfkamera | Menü „…“: folgt dem Kampf, bis man selbst zoomt (`save.cam`) | `battlecam.js` |
+| Umgebungsgeräusche | Wind, Vögel, Wasser, Feuer, Regen nach Bildausschnitt, alles berechnet | `ambience.js` |
 | Kapitel Schrottplatz, Urzeit | nach dem Finale; par und Budget aus `tools/cheapwin.mjs` | `campaign/schrott.js`, `campaign/urzeit.js` |
 
 ## Lizenz

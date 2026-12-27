@@ -1289,6 +1289,7 @@ function frame(now) {
   // Bildabstand rawMs: sonst bliebe ein auf 30 Hz begrenzter Browser auf Stufe 1 (über 16 ms: Rauch aus,
   // Partikel ×0,5; fx.debug().lod)
   renderer.fx.autoLod(performance.now() - w0, rawMs);
+  if (!bench.n && !document.hidden) renderer.autoQuality(rawMs, performance.now() - w0);
   bench.frame(rawMs, simMs, performance.now() - w0 - simMs, n, realDt);
   if (fpsBox) {
     fpsN++; fpsT += realDt;

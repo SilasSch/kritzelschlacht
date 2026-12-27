@@ -19,6 +19,7 @@ import { createFx } from './fx.js';
 import { TRACER } from './fxcore.js';   // Schüsse-Overhaul: Leuchtspur der Kugeln je Schütze
 import { createWords } from './words.js';
 import { createSnow } from './snow.js';
+import { createQuality, CACHE_EVERY } from './quality.js';
 import { createGround, noiseTexture } from './ground.js';   // Karopapier und Aquarell-Gelände (Overhaul 27.12.)
 import { createFlora } from './flora.js';
 import { createDesk } from './desk.js';
@@ -81,7 +82,7 @@ export function createRenderer(canvasHost) {
   const snow = createSnow({ app });   // Winterkarte: Flocken über dem Bild
   const fog = createFog({ scene, before: L.overlay });   // Nebel: über den Einheiten, unter Pinsel und Beschriftung
 
-  /* ---------- Gelände (Offscreen-Canvas, Code aus drawTerrain) ---------- */
+  /* ---------- Gelände (Shader, ground.js) ---------- */
   const zoneG = new PIXI.Graphics();
   const zoneText = new PIXI.Text(tr('deine Seite'), { fontFamily: 'Nunito, system-ui, sans-serif', fontWeight: '800', fontSize: 15, fill: 0x4d82f0 });
   zoneText.alpha = .8; zoneText.anchor.set(1, .75); zoneText.resolution = 3;
@@ -111,6 +112,22 @@ export function createRenderer(canvasHost) {
       else terrPaint = true;
     }
     terrChanged = true;
+  }
+
+  // Schwache Grafikkarte (quality.js): Auflösung senken, zuletzt den Boden zwischenspeichern
+  const quality = createQuality(dpr);
+  let px = dpr, cacheRT = null, cacheS = null, cacheN = 0;
+  function setQuality(q) {
+    if (q.res !== px) { px = q.res; app.renderer.resolution = px; app.renderer.resize(app.renderer.screen.width, app.renderer.screen.height); }
+    if (q.cache && !cacheS) { cacheS = new PIXI.Sprite(); L.terrain.addChildAt(cacheS, L.terrain.getChildIndex(ground.box)); L.terrain.removeChild(ground.box); }
+  }
+  function autoQuality(rawMs, cpuMs) { const q = quality.step(rawMs, cpuMs); if (q) setQuality(q); }
+  function drawGround(world, t, zoom, fresh) {
+    if (!cacheS) { ground.frame(world, t, 1 / (zoom * px)); return; }
+    const k = Math.min(1.5, 2048 / worldW), w = Math.round(worldW * k), h = Math.round(worldH * k);
+    if (!cacheRT || cacheRT.width !== w || cacheRT.height !== h) { if (cacheRT) cacheRT.destroy(true); cacheRT = PIXI.RenderTexture.create({ width: w, height: h }); cacheS.texture = cacheRT; cacheS.scale.set(worldW / w, worldH / h); fresh = true; }
+    if (!fresh && cacheN++ % CACHE_EVERY) return;
+    ground.frame(world, t, 1 / k); ground.box.scale.set(k); app.renderer.render(ground.box, { renderTexture: cacheRT, clear: true });
   }
 
   // Größe von Welt oder Auflösung geändert: Gelände-Canvas und Decals neu anlegen; Rig-Rebake beim Resize entprellt
@@ -208,7 +225,7 @@ export function createRenderer(canvasHost) {
   });
   const TARGET_TINT = 0xff8a7a;
   // Deckung im Wald (Terrain-Update Stufe 1a, Wunsch Silas 20.11.): Blätterbüschel vor den Füßen jeder Bodeneinheit auf
-  // einer Waldzelle, im Stil der Waldkleckse (drawTerrain). Zeigt nur, was combat.hurt schon rechnet (halber Schaden
+  // einer Waldzelle, im Stil der Büsche. Zeigt nur, was combat.hurt schon rechnet (halber Schaden
   // durch Fernkampf und Explosionen); gezeichnet für r = BUSH_R, BUSH_RES-fach aufgelöst, vor dem Körper (bodies)
   const BUSH_RES = 4, BUSH_R = 10, BUSH_W = 34, BUSH_H = 18, BUSH_MAXR = 14, WALD = TERRAIN.wald.id;
   const bushTex = canvasTex(BUSH_W * BUSH_RES, BUSH_H * BUSH_RES, c => {
@@ -949,11 +966,12 @@ export function createRenderer(canvasHost) {
     const lap = k => { t1 = performance.now(); prepMs[k] = t1 - t0; t0 = t1; };
     ensureWorld(world, cam);
     const upGap = terrPaint ? TERR_PAINT_UPLOAD : TERR_UPLOAD;
+    let fresh = false;
     if (terrChanged && (terrForce || t - terrUpT >= upGap || t < terrUpT)) {
-      ground.update(world); flora.rebuild(world);
+      ground.update(world); flora.rebuild(world); fresh = true;
       terrUpT = t; terrChanged = false; terrForce = false; terrPaint = false;
     }
-    ground.frame(world, t, 1 / (cam.zoom * dpr));
+    drawGround(world, t, cam.zoom, fresh);
     flora.begin(t);
     flatQ.clear(); flora.flats(flatQ, t);
     drawOverlay(world);
@@ -983,7 +1001,7 @@ export function createRenderer(canvasHost) {
 
   // Für Prüfungen (?debug: window.__kritzel.renderer.debugRig()): Atlas, Pool, gezeichnet/ausgelassen
   function debugRig() {
-    return { resolution: rigs && rigs.resolution, atlasPages: rigs && rigs.pages, bakeMs: rigs && rigs.bakeMs, drawn: stats.drawn, culled: stats.culled,
+    return { quality: quality.level, resolution: rigs && rigs.resolution, atlasPages: rigs && rigs.pages, bakeMs: rigs && rigs.bakeMs, drawn: stats.drawn, culled: stats.culled,
       groundQuads: groundQ.count, airQuads: airQ.count, shadowQuads: shadowQ.count, types: rigs ? [...rigs.keys()] : [],
       // Boss-Sticker (Task 12c): Pose der im letzten Bild gezeichneten Bosse (turretRot, rotorRot, wingPhase,
       // tailSwing, headRot, track, tilt, recoil, frame), um zu prüfen, dass sie sich mit der Zeit ändern
@@ -1010,5 +1028,5 @@ export function createRenderer(canvasHost) {
       projShadows: stats.projShadows, targets: stats.targets, shadowLevels: stats.shadowLevels.slice(), corpseQuads: pcUsed, pcUsed };
   }
 
-  return { app, canvas: view, layers: L, fx, weather, fog, flora, desk, resize, markTerrainDirty, draw, prepare, present, gpuFinish, countObjects, prepMs, setOverlay, consume, debugRig, debugPhysics };
+  return { app, canvas: view, layers: L, fx, weather, fog, flora, desk, resize, markTerrainDirty, draw, prepare, present, gpuFinish, countObjects, prepMs, setOverlay, consume, debugRig, debugPhysics, autoQuality, setQuality };
 }

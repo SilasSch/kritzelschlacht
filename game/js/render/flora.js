@@ -16,12 +16,17 @@ export function windAt(x, y, t) {
   return .30 * Math.sin(t * 1.7 + x * .021 + y * .013) + gust * gust * (.55 + .25 * Math.sin(t * 5.2 + x * .05));
 }
 
+// Baumgröße: meist mittel, dazwischen Schösslinge und einzelne alte Bäume (Waldfotos: nie alle gleich hoch)
+const treeSize = (h, h2) => (h2 < .16 ? .58 + .2 * h : h2 > .86 ? 1.22 + .22 * h : .82 + .34 * h);
+// Farbstich je Baum: kein Grün wie das andere
+const TINTS = [0xffffff, 0xf4f7e2, 0xe4efe6, 0xfff6dc, 0xdfe9dc, 0xeef6ea];
+
 // Was wächst im Feld (i, j)? Liefert Einträge { x, y, k (Art), v (Variante), s (Größe), tall } (rein, getestet)
 export function growAt(terrAt, i, j, winter) {
   const h = hh(i, j), h2 = hh(i, j, 1), h3 = hh(i, j, 2);
   const x = (i + .5 + (h - .5) * .72) * GRID, y = (j + .5 + (h2 - .5) * .72) * GRID, t = terrAt(x, y);
   const around = d => [terrAt(x - d, y), terrAt(x + d, y), terrAt(x, y - d), terrAt(x, y + d)];
-  if (t === 3) return h3 < .93 ? { x, y, k: 'tree', v: h3 < .34 ? 0 : h3 < .60 ? 1 : h3 < .84 ? 2 : 3, s: .82 + .36 * h, tall: true } : { x, y, k: 'bush', v: 0, s: .8 + .4 * h, tall: true };
+  if (t === 3) return h3 < .93 ? { x, y, k: 'tree', v: h3 < .34 ? 0 : h3 < .60 ? 1 : h3 < .84 ? 2 : 3, s: treeSize(h, h2), tall: true } : { x, y, k: 'bush', v: 0, s: .8 + .4 * h, tall: true };
   if (t === 5) return h3 < .7 ? { x, y, k: 'stump', v: h < .5 ? 0 : 1, s: .8 + .4 * h2, tall: true } : null;
   if (t === 6) return h3 < .85 ? { x, y, k: 'briar', v: h < .5 ? 0 : 1, s: .85 + .4 * h2, tall: true } : null;
   if (t === 7) return { x, y, k: 'stone', v: h3 < .4 ? 0 : h3 < .75 ? 1 : 2, s: .8 + .6 * h2, tall: false };
@@ -96,7 +101,7 @@ function birch(c, winter) {
   blob(c, [[-2.2, 1], [-1.5, -10], [-1.1, -22], [1.1, -22], [1.4, -10], [2.2, 1]], '#f4f1ea', 1.5);
   for (const [y, s] of [[-4, 1], [-8, -1], [-12, 1]]) line(c, 1.1, O, s * 1.3, y, s * -.2, y + .3);
   if (winter) { for (const [x, y] of [[-7, -27], [6, -29], [0, -34], [-5, -20], [7, -21]]) { line(c, 2.8, O, 0, -14, x * .3, -21, x, y); line(c, 1.1, '#f4f1ea', 0, -14, x * .3, -21, x, y); } return; }
-  crown(c, -3.5, -20, 6.5, 5.5, 7, .4, '#a9c552'); crown(c, 4, -25, 6.4, 6.4, 7, 1.2, '#b6cf5c'); crown(c, -1.5, -29, 5.4, 4.8, 6, 2, '#c3da6d');
+  crown(c, -3.5, -20, 6.5, 5.5, 7, .4, '#94b84f'); crown(c, 4, -25, 6.4, 6.4, 7, 1.2, '#a2c459'); crown(c, -1.5, -29, 5.4, 4.8, 6, 2, '#b4d16b');
   line(c, 1, '#7f9a36', 2, -23, 4, -21.5, 6, -23); line(c, 1, '#7f9a36', -6, -19, -4, -17.5, -2, -19);
 }
 
@@ -116,6 +121,16 @@ export function bakeFlora() {
     for (const [x, y, a] of [[-6, -4.5, -2.4], [-2.6, -8, -1.6], [1.6, -5.6, -.7], [6, -4.4, -.6], [3.4, -7.4, -1.4], [-1, -5, -2.2], [5, -5.4, -1]]) line(c, 1.3, O, x * m, y, x * m + Math.cos(a) * 3 * m, y + Math.sin(a) * 3);
     c.fillStyle = '#d8567f'; c.strokeStyle = O; c.lineWidth = .9; c.beginPath(); c.arc(-3.4 * m, -8.4, 1.9, 0, TAU); c.fill(); c.stroke();
   };
+  // Häuschen mit Licht im Fenster (nur Titelbild, world.props)
+  T.hut = [[tex(84, 82, c => {
+    blob(c, [[13, -44], [13, -66], [22, -66], [22, -36]], '#b4836a', 1.8); line(c, 1, '#7d5344', 14, -58, 21, -58); line(c, 1, '#7d5344', 14, -51, 21, -51);
+    c.beginPath(); c.moveTo(-27, 0); c.lineTo(-26, -31); c.lineTo(26, -31); c.lineTo(27, 0); c.closePath(); c.fillStyle = '#efe2c8'; c.fill(); c.lineWidth = 2; c.strokeStyle = O; c.stroke();
+    for (const [x, y] of [[-20, -5], [-6, -25], [21, -6], [4, -4], [-23, -26]]) line(c, 1, 'rgba(120,96,70,.45)', x, y, x + 4, y);
+    c.beginPath(); c.moveTo(-35, -28); c.quadraticCurveTo(-18, -42, -1, -60); c.quadraticCurveTo(16, -43, 35, -28); c.quadraticCurveTo(0, -31.5, -35, -28); c.closePath(); c.fillStyle = '#c8583f'; c.fill(); c.lineWidth = 2; c.stroke();
+    for (let r = 0; r < 4; r++) for (let i = -r - 1; i <= r + 1; i++) line(c, 1, 'rgba(90,30,24,.6)', i * 7 - 3, -52 + r * 6.4, i * 7, -49.6 + r * 6.4, i * 7 + 3, -52 + r * 6.4);
+    c.beginPath(); c.moveTo(-6, 0); c.lineTo(-6, -15); c.quadraticCurveTo(0, -21, 6, -15); c.lineTo(6, 0); c.closePath(); c.fillStyle = '#8a5a34'; c.fill(); c.lineWidth = 1.6; c.stroke(); c.fillStyle = '#ffd34d'; c.beginPath(); c.arc(3, -7, 1.1, 0, TAU); c.fill();
+    for (const x of [-17, 16]) { c.fillStyle = '#ffc94f'; c.fillRect(x - 5, -22, 10, 10); c.fillStyle = '#fff0b0'; c.fillRect(x - 4, -18, 8, 5); c.lineWidth = 1.6; c.strokeStyle = O; c.strokeRect(x - 5, -22, 10, 10); line(c, 1.2, O, x, -22, x, -12); line(c, 1.2, O, x - 5, -17, x + 5, -17); }
+  })]];
   T.briar = [[tex(26, 18, c => briar(c, 1))], [tex(26, 18, c => briar(c, -1))]];
   const stone = (w, h, f) => tex(w + 6, h + 7, c => { blob(c, [[-w / 2, 0], [-w * .42, -h * .7], [-w * .05, -h], [w * .38, -h * .75], [w / 2, -h * .1], [w * .2, 1]], f, 1.4); line(c, 1.2, 'rgba(255,255,255,.7)', -w * .28, -h * .62, -w * .1, -h * .8); line(c, .9, 'rgba(42,42,51,.45)', w * .1, -h * .55, w * .2, -h * .2); });
   T.stone = [[stone(11, 7, '#b3aea6')], [stone(8, 6, '#9b9aa0')], [stone(14, 9, '#c4b9a8')]];
@@ -137,7 +152,7 @@ export function bakeFlora() {
 
 // Steifheit: Ausschlag (Scherung) bei Windstärke 1; Wasserpflanzen dümpeln zusätzlich
 const BEND = { tree: .11, bush: .07, briar: .07, reed: .2, tuft: .3, flower: .26 };
-const SHADOW = { tree: 9.5, bush: 8, briar: 8, stump: 5 };
+const SHADOW = { tree: 15, bush: 11, hut: 44, briar: 8, stump: 5 };
 
 export function createFlora({ shadowTex, reduced = false }) {
   const T = bakeFlora();
@@ -151,12 +166,13 @@ export function createFlora({ shadowTex, reduced = false }) {
     for (let j = 0; j < rows; j++) for (let i = 0; i < cols; i++) {
       const e = growAt(at, i, j, winter); if (!e || e.x < 6 || e.y < 8 || e.x > W - 6 || e.y > H - 2) continue;
       const key = j * cols + i, o = old.get(key), arr = T[e.k][e.v];
-      e.tex = arr[winter && arr.length > 1 ? 1 : 0]; e.flip = hh(i, j, 5) < .5 ? -1 : 1; e.fade = 1; e.want = 1;
+      e.tex = arr[winter && arr.length > 1 ? 1 : 0]; e.flip = hh(i, j, 5) < .5 ? -1 : 1; e.fade = 1; e.want = 1; e.tint = e.k === 'tree' || e.k === 'bush' ? TINTS[(hh(i, j, 6) * TINTS.length) | 0] : 0xffffff; e.lean = e.k === 'tree' ? (hh(i, j, 7) - .5) * .16 : 0;
       // Neu gewachsenes ploppt auf (Malen), Verwandeltes steht gleich da
       e.born = o ? (o.k === e.k ? o.born : 1) : 0; if (o && o.k === e.k) e.fade = o.fade;
       if (first) e.born = 1;
       map.set(key, e); (e.tall ? tall : flat).push(e);
     }
+    for (const p of world.props || []) tall.push({ ...p, tex: T[p.k][0][0], flip: 1, fade: 1, want: 1, born: 1 });
     first = false;
     tall.sort((a, b) => a.y - b.y);
   }
@@ -176,16 +192,23 @@ export function createFlora({ shadowTex, reduced = false }) {
     for (const e of flat) if (e.born < 1) e.born = Math.min(1, e.born + dt * 4);
   }
   const pop = b => (b >= 1 ? 1 : 1 + Math.sin(b * Math.PI) * .25 - (1 - b) * (1 - b));
+  // Licht flackert aus den Fenstern aufs Papier, aus dem Schornstein zieht Rauch mit dem Wind
+  function hearth(Q, e, t) {
+    const f = reduced ? 1 : .86 + .08 * Math.sin(t * 7.3) + .06 * Math.sin(t * 11.9 + 1);
+    for (const x of [-17, 16]) { Q.addPart(shadowTex, null, e.x + x * e.s, e.y - 17 * e.s, 0, .62 * e.s, .5 * e.s, .5, .5, 0xffc34a, .5 * f); Q.addPart(shadowTex, null, e.x + x * 1.25 * e.s, e.y + 7 * e.s, 0, .7 * e.s, .26 * e.s, .5, .5, 0xffb637, .55 * f); }
+    for (let i = 0; i < 6; i++) { const a = ((reduced ? .3 : t * .16) + i / 6) % 1, w = windAt(e.x, e.y, t - a * 1.5); Q.addPart(shadowTex, null, e.x + (17.5 + a * a * 34 + w * a * 9 + Math.sin(a * 9 + i) * 2.5) * e.s, e.y - (68 + a * 52) * e.s, 0, (.12 + a * .36) * e.s, (.11 + a * .3) * e.s, .5, .5, 0x8f8a86, .5 * Math.sin(Math.PI * Math.min(1, a * 1.15 + .06))); }
+  }
   function put(Q, e, t) {
-    const b = BEND[e.k] || 0, w = b && !reduced ? windAt(e.x, e.y, t) * b : 0, s = e.s / S * pop(e.born);
+    const b = BEND[e.k] || 0, w = b && !reduced ? windAt(e.x, e.y, t) * b + (e.lean || 0) : e.lean || 0, s = e.s / S * pop(e.born);
     let y = e.y; if (e.k === 'lily' && !reduced) y += Math.sin(t * 1.1 + e.x) * .7;
     M[0] = s * e.flip; M[1] = 0; M[2] = -w * s; M[3] = s * (1 - Math.abs(w) * .25); M[4] = e.x; M[5] = y;
-    Q.add(e.tex, M, .5, e.tex._foot, 0xffffff, e.fade);
+    Q.add(e.tex, M, .5, e.tex._foot, e.tint || 0xffffff, e.fade);
+    if (e.k === 'hut') hearth(Q, e, t);
   }
   return {
     rebuild, cover, begin, put, get tall() { return tall; },
     flats(Q, t) { for (const e of flat) put(Q, e, t); },
-    shadows(Q) { for (const e of tall) { const r = SHADOW[e.k]; if (r) Q.addPart(shadowTex, null, e.x + 3 * e.s, e.y - .5, 0, r * e.s / 31, r * .36 * e.s / 31, .5, .5, 0x2a3a2a, .2); } },
+    shadows(Q) { for (const e of tall) { const r = SHADOW[e.k]; if (r) Q.addPart(shadowTex, null, e.x + 3 * e.s, e.y - .5, 0, r * e.s / 31, r * .46 * e.s / 31, .5, .5, 0x1e3022, .30); } },
     debug: () => ({ tall: tall.length, flat: flat.length }),
   };
 }

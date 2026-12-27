@@ -1150,7 +1150,7 @@ const title = createTitle({ game, save, audio, actions: {
   canOpen: () => !(game.battle && game.battle.hot) && !game.replayState && !(game.mission && game.mission.phase === 'battle'),
   stage(on) {
     if (on) { if (game.watch) game.toggleWatch(false); enterSandbox(); saveSandbox(); game.title = true; game.paused = false; game.speed = 1; game.slow = false; titleStage(); }
-    else { game.title = false; clearWorld(); cam.zoom = cam.fit; clampCamera(cam); restoreSandbox(); ui.refresh(); }
+    else { game.title = false; world.props = null; clearWorld(); cam.zoom = cam.fit; clampCamera(cam); restoreSandbox(); ui.refresh(); }
   },
 } });
 game.showTitle = () => title.show();
@@ -1158,7 +1158,7 @@ game.showTitle = () => title.show();
 // langsame Fahrt über die Bühne
 function titleCam(t) {
   cam.zoom = cam.fit * 1.3; const vw = cam.viewW / cam.zoom, vh = cam.viewH / cam.zoom;
-  cam.x = (world.W - vw) * (.62 + .14 * Math.sin(t * .07)); cam.y = (world.H - vh) * (.5 + .22 * Math.sin(t * .05 + 1)); clampCamera(cam);
+  cam.x = (world.W - vw) * (.16 + .16 * Math.sin(t * .07)); cam.y = (world.H - vh) * (.5 + .22 * Math.sin(t * .05 + 1)); clampCamera(cam);
 }
 const bcam = createBattleCam(cam);
 

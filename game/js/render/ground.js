@@ -161,22 +161,31 @@ void main() {
     }
     // --- Waldboden, Asche, Dornen, Geröll, Krater
     if (A.b > .02) {
-      col = wash(col, mix(vec3(.66, .84, .52), vec3(.76, .86, .85), uWinter), A.b, n1.r, grain, 1.15 + .35 * smoothstep(10., 60., dist));
-      col = mix(col, col * vec3(.72, .85, .66), smoothstep(.55, .62, n2.g) * smoothstep(TH, .7, A.b) * .55);
+      // Waldfotos: der Boden liegt im Schatten der Kronen, Moos und braunes Laub wechseln, nur einzelne Sonnenflecken
+      float a = smoothstep(TH, .7, A.b), deep = smoothstep(4., 58., dist + (n1.g - .5) * 16.);
+      col = wash(col, mix(mix(vec3(.66, .80, .50), vec3(.45, .62, .38), deep), vec3(.74, .83, .84), uWinter), A.b, n1.r, grain, 1.2);
+      col = mix(col, col * mix(vec3(.96, .80, .62), vec3(.93, .95, .97), uWinter), smoothstep(.46, .66, nz(p * .9 + 57.).r) * a * .9);
+      col = mix(col, col * vec3(.76, .84, .70), smoothstep(.55, .62, n2.g) * a * .5);
+      float su = nz(p * 1.15 + vec2(sin(t * .35) * 5., 20. + sin(t * .5) * 3.)).g;
+      col += vec3(.17, .16, .05) * smoothstep(.68, .80, su) * a * (1. - uWinter);
       col = mix(col, vec3(.25, .42, .24), edge(A.b, .55 + .5 * n2.r) * .5 * smoothstep(.3, .55, n1.g));
     }
     if (B.r > .02) {
-      col = wash(col, vec3(.55, .51, .49), B.r, n1.r, grain, 1.25);
-      float a = smoothstep(TH, TH + .1, B.r);
-      col = mix(col, vec3(.13, .12, .13), smoothstep(.60, .72, n2.g) * a * .55);
-      float em = smoothstep(.70, .8, nz(p * 2.7 + 90.).r) * (.5 + .5 * sin(t * 2. + n1.g * 40.));
-      col = mix(col, vec3(1., .48, .12), em * a * .55);
+      // verbrannter Boden: hellgraue Asche mit Kohlestaub, darunter glimmen dünne Risse
+      col = wash(col, vec3(.63, .60, .59), B.r, n1.r, grain, 1.25);
+      float a = smoothstep(TH, TH + .1, B.r); vec2 r = mat2(.8, .6, -.6, .8) * p;
+      float ko = nz(r * 1.3).g * .5 + nz(r * 4.7).g * .5; col = mix(col, vec3(.17, .155, .16), smoothstep(.48, .72, ko) * a * .7);
+      vec3 v = voro(r / 30. + (n2.rg - .5) * .5, 0.); float em = smoothstep(.45, .7, nz(r * .8 + 90.).r) * (.55 + .45 * sin(t * 1.4 + v.y * 40.));
+      col = mix(col, vec3(.12, .10, .10), (1. - smoothstep(.02, .07, v.x)) * a * .6);
+      col = mix(col, vec3(1., .50, .13), (1. - smoothstep(.006, .034, v.x)) * em * a * .95);
+      col += vec3(.30, .09, .0) * (1. - smoothstep(.0, .17, v.x)) * em * a * .6;
     }
-    if (B.g > .02) { col = wash(col, vec3(.72, .77, .44), B.g, n1.r, grain, 1.2); col = mix(col, vec3(.30, .34, .15), edge(B.g, .6 + .5 * n2.g) * .7); }
+    if (B.g > .02) { col = wash(col, vec3(.76, .77, .53), B.g, n1.r, grain, 1.2); col = mix(col, vec3(.30, .34, .15), edge(B.g, .6 + .5 * n2.g) * .7); }
     if (B.b > .02) { col = wash(col, vec3(.76, .73, .69), B.b, n1.r, grain, 1.1); col = mix(col, vec3(.35, .33, .32), edge(B.b, .5 + .5 * n2.g) * .6); }
     if (B.a > .02) {
       col = wash(col, vec3(.70, .60, .50), B.a, n1.r, grain, .95 + .9 * smoothstep(4., 26., dist));
-      col = mix(col, vec3(.17, .14, .13), smoothstep(.2, .9, B.a) * smoothstep(.45, .7, n2.r) * .35);
+vec2 r = mat2(.8, .6, -.6, .8) * p; float cr = nz(r * 3.1).g * .5 + nz(r * 1.7 + 40.).g * .5;   // Erdklumpen, zur Mitte dunkler
+      col = mix(col, vec3(.17, .14, .13), smoothstep(.2, .9, B.a) * smoothstep(.45, .68, cr) * .34);
       col = mix(col, vec3(.28, .22, .18), edge(B.a, .7 + .7 * n2.g) * .75);
     }
     // --- Eis: blasse Lasur, weiße Kratzer, Sprünge, darüber wandert ein Lichtstreifen

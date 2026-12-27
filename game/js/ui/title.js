@@ -7,9 +7,12 @@ import { placeRect, tRect, tCircle } from '../sim.js';
 // Bühne des Titelbilds: Burgtor in der Mitte (links liegt das Menü), Fluss mit Furt und Wald, von rechts kommen immer neue Angreifer
 export function titleScene(world, n = 0) {
   world.teamMode = true;
-  tCircle(world, 'wald', .47, .10, .08); tCircle(world, 'wald', .93, .90, .10); tCircle(world, 'wald', .92, .08, .08); tCircle(world, 'wald', .50, .95, .08); tCircle(world, 'wald', .12, .5, .16);
-  for (let i = 0; i <= 26; i++) { const q = i / 26; if (i > 9 && i < 17) continue; tCircle(world, 'wasser', .69 + Math.sin(q * 5) * .04, q, .036); }
-  tRect(world, 'mauer', .40, .30, .416, .45); tRect(world, 'mauer', .40, .60, .416, .75);
+  for (const [x, y, r] of [[.42, .08, .06], [.49, .05, .05], [.93, .93, .08], [.86, .99, .06], [.93, .06, .07], [.46, .97, .06], [.40, .93, .05], [.10, .5, .14]]) tCircle(world, 'wald', x, y, r);
+  // Fluss aus dicht gesetzten Tupfen, Breite und Lauf schwanken; in der Mitte liegt die Furt
+  for (let i = 0; i <= 120; i++) { const q = i / 120; if (q > .36 && q < .64) continue; const end = Math.min(1, Math.abs(q - .5) * 9 - 1.2); tCircle(world, 'wasser', .69 + Math.sin(q * 5.2) * .035 + Math.sin(q * 13) * .008, q, (.030 + .007 * Math.sin(q * 17 + 2)) * (.6 + .4 * end)); }
+  world.props = [{ k: 'hut', x: world.W * .575, y: world.H * .235, s: 1 }, { k: 'hut', x: world.W * .53, y: world.H * .885, s: .85 }, { k: 'hut', x: world.W * .605, y: world.H * .93, s: 1.05 }];
+  for (const r of [[.40, .20, .416, .43], [.40, .62, .416, .86], [.24, .20, .416, .228], [.24, .832, .416, .86]]) tRect(world, 'mauer', ...r);
+  tCircle(world, 'huegel', .88, .52, .075);
   const sets = [
     [[['ritter', 8], ['schuetze', 12], ['koenig', 1]], [['krieger', 24], ['reiter', 8]]],
     [[['roemer', 16], ['schuetze', 10]], [['wolf', 14], ['elefant', 1], ['speer', 8]]],

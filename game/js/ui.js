@@ -314,6 +314,7 @@ export function createUI(game) {
     $('bPause').classList.toggle('on', game.paused);
     $('bSpeed').textContent = game.speed + '×';
     $('bSlow').classList.toggle('on', game.slow);
+    { const on = game.save.cam !== false; $('bCam').classList.toggle('on', on); $('bCam').setAttribute('aria-checked', String(on)); }
     $('bWatch').classList.toggle('on', !!game.watch); $('bWatch').setAttribute('aria-checked', String(!!game.watch));
     $('bWatchStop').hidden = !game.watch;
     $('muteIco').innerHTML = game.save.muted ? ICON_MUTED : ICON_SOUND;
@@ -490,6 +491,7 @@ export function createUI(game) {
   $('bSlow').onclick = () => game.toggleSlow();
   $('bClear').onclick = () => game.clear();
   $('bDice').onclick = () => game.dice();
+  $('bCam').onclick = () => game.toggleCam();   // Kampfkamera (27.12.)
   $('bWatch').onclick = () => game.toggleWatch();   // Zuschau-Modus (25.11.)
   // Tastenzeile (UX-Review 25.11.): aus, bis „?“ sie einschaltet; die Wahl bleibt gespeichert
   {

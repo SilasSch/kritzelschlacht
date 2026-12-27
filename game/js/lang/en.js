@@ -1540,5 +1540,18 @@ const EN = {
   "Malt ein paar zufällige Einheiten irgendwohin.": "Paints a few random units somewhere.",
   "Mischt Nah- und Fernkampf und nutzt Formationen.": "Mixes melee and ranged and uses formations.",
   "Probiert Armeen in Probeschlachten aus und kontert, was du ihm gezeigt hast.": "Tests armies in trial battles and counters what you showed it.",
+  // Titelbild und Kampfkamera (Overhaul 27.12.)
+  "Kampfkamera": "Battle camera",
+  "Kampfkamera: folgt dem Kampf, bis du selbst zoomst": "Battle camera: follows the fight until you zoom yourself",
+  "Kampfkamera aus: das ganze Feld bleibt im Bild.": "Battle camera off: the whole field stays in view.",
+  "Kampfkamera an: sie folgt dem Kampf, bis du selbst zoomst.": "Battle camera on: it follows the fight until you zoom yourself.",
+  "Losspielen": "Play",
+  "Lerne in einer Minute, wie man Armeen malt": "Learn to paint armies in one minute",
+  "{n} Sterne gesammelt": "{n} stars collected",
+  "Zwei Armeen, allein, zu zweit oder online": "Two armies: solo, on one screen or online",
+  "Jeden Tag ein neues Rätsel": "A new puzzle every day",
+  "Frei malen, alles ausprobieren": "Paint freely, try everything",
+  "Alle Einheiten und ihre Konter": "Every unit and its counters",
+  "Zum Titelbild": "Back to the title screen",
 };
 export default EN;

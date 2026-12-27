@@ -17,9 +17,7 @@ export function frameOf(units, tmpX = [], tmpY = []) {
 }
 
 export function createBattleCam(cam) {
-  let on = false, free = false, tgt = null, z = 0, wait = 0, home = false, mine = null;
-  const same = () => mine && Math.abs(mine.x - cam.x) < 1e-6 && Math.abs(mine.y - cam.y) < 1e-6 && mine.z === cam.zoom;
-  const keep = () => { mine = { x: cam.x, y: cam.y, z: cam.zoom, w: cam.viewW, h: cam.viewH }; };
+  let on = false, free = false, tgt = null, z = 0, wait = 0, home = false;
   function glide(cx, cy, zt, dt) {
     const px = cam.x + cam.viewW / cam.zoom / 2, py = cam.y + cam.viewH / cam.zoom / 2;
     const kz = 1 - Math.exp(-dt / BCAM.ZOOM), kp = 1 - Math.exp(-dt / BCAM.POS);
@@ -32,10 +30,9 @@ export function createBattleCam(cam) {
     get active() { return on && !free; },
     // fight: wird gerade gekämpft? enabled: Einstellung und keine andere Kamerafahrt
     frame(units, fight, enabled, dt) {
-      if (mine && !same() && (mine.w === cam.viewW && mine.h === cam.viewH)) { if (on || home) free = true; home = false; }
       if (fight && !on) { on = true; free = false; home = false; tgt = null; wait = 0; z = cam.zoom; }
       if (!fight && on) { on = false; home = !free; free = false; }
-      if (!enabled) { home = false; mine = null; return; }
+      if (!enabled) { home = false; return; }
       if (on && !free) {
         wait -= dt;
         if (wait <= 0) {
@@ -47,13 +44,12 @@ export function createBattleCam(cam) {
           }
         }
         if (tgt) glide(tgt.x, tgt.y, z, dt);
-        keep();
       } else if (home) {
         glide(cam.worldW / 2, cam.worldH / 2, cam.fit, dt * 2.4);
         if (cam.zoom === cam.fit) home = false;
-        keep();
-      } else mine = null;
+      }
     },
-    stop() { home = false; mine = null; },
+    // jemand zoomt oder schwenkt selbst (input.js): bis zum nächsten Kampf abgeben
+    release() { if (on) free = true; home = false; },
   };
 }

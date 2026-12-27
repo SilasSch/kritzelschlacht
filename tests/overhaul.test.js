@@ -77,7 +77,7 @@ test('Kampfkamera: fährt heran, hält alle im Bild, gibt nach eigenem Zoom ab u
   for (let i = 0; i < 900; i++) b.frame(us, false, true, 1 / 60);
   assert.equal(c.zoom, c.fit);
   for (let i = 0; i < 60; i++) b.frame(us, true, true, 1 / 60);
-  zoomAt(c, 100, 100, 1.5); const z = c.zoom; for (let i = 0; i < 60; i++) b.frame(us, true, true, 1 / 60);
+  b.release(); zoomAt(c, 100, 100, 1.5); const z = c.zoom; for (let i = 0; i < 60; i++) b.frame(us, true, true, 1 / 60);
   assert.equal(c.zoom, z); assert.equal(b.active, false);
 });
 

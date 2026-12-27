@@ -145,15 +145,15 @@ export function createUI(game) {
     ucard.hidden = false;
     // Über der Leiste, waagrecht am Knopf ausgerichtet (im Bild gehalten), Pfeil zeigt auf den Knopf
     const app = $('app').getBoundingClientRect(), pal = unitsBox.closest('.palette').getBoundingClientRect();
-    const b = btn.getBoundingClientRect(), w = ucard.offsetWidth, cx = b.left + b.width / 2 - app.left;
+    const b = btn.getBoundingClientRect(), z = ucard.offsetWidth ? ucard.getBoundingClientRect().width / ucard.offsetWidth : 1, w = ucard.offsetWidth * z, cx = b.left + b.width / 2 - app.left;
     const left = Math.max(8, Math.min(app.width - w - 8, cx - w / 2));
-    ucard.style.left = left + 'px';
+    ucard.style.left = left / z + 'px';
     // Über der Leiste; ist darüber kein Platz (Leiste nach oben verschoben, ui/dragbar.js), darunter
-    const below = pal.top - app.top < ucard.offsetHeight + 20 && app.bottom - pal.bottom > pal.top - app.top;
+    const below = pal.top - app.top < ucard.offsetHeight * z + 20 && app.bottom - pal.bottom > pal.top - app.top;
     ucard.classList.toggle('below', below);
-    ucard.style.bottom = below ? '' : (app.bottom - pal.top + 12) + 'px';
-    ucard.style.top = below ? (pal.bottom - app.top + 12) + 'px' : '';
-    ucard.style.setProperty('--ax', Math.max(18, Math.min(w - 18, cx - left)) + 'px');
+    ucard.style.bottom = below ? '' : (app.bottom - pal.top + 12) / z + 'px';
+    ucard.style.top = below ? (pal.bottom - app.top + 12) / z + 'px' : '';
+    ucard.style.setProperty('--ax', Math.max(18, Math.min(w - 18, cx - left)) / z + 'px');
   }
   // Knopf unter dem Zeiger (oder null: Lücke, kein Knopf)
   const ubAt = el => { const b = el && el.closest ? el.closest('.ub') : null; return b && unitsBox.contains(b) ? b.dataset.k : null; };

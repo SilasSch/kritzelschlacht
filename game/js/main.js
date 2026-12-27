@@ -1161,6 +1161,7 @@ function titleCam(t) {
   cam.x = (world.W - vw) * (.16 + .16 * Math.sin(t * .07)); cam.y = (world.H - vh) * (.5 + .22 * Math.sin(t * .05 + 1)); clampCamera(cam);
 }
 const bcam = createBattleCam(cam);
+actions.userCam = () => bcam.release();
 
 /* ---------- Schleife ---------- */
 function drainEvents() {

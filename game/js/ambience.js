@@ -1,7 +1,7 @@
 // Umgebungsgeräusche (Overhaul 27.12.): leiser Wind in Böen, Vögel im Wald, Plätschern am Wasser, Feuerknistern, Blubbern
 // der Lava, Regen, eisiger Wind im Winter. Alles berechnet, keine Audiodateien. Der Pegel folgt dem, was im Bild ist
 // (Kamera); im Kampf treten Vögel und Wind zurück. Hängt sich wie die Musik an den laufenden AudioContext.
-const LEVEL = { wind: .05, water: .055, fire: .10, rain: .11, lava: .05 };
+const LEVEL = { wind: .05, water: .055, fire: .075, rain: .09, lava: .035 };
 const STEP = 18;   // Abtastschritt der Karte in Zellen-px beim Mischen
 
 // Anteile der Geländearten im Kameraausschnitt (rein, getestet)

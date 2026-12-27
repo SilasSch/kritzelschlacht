@@ -117,6 +117,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--selb);outline-o
 .grip{width:64px;height:14px;border:0;background:transparent;padding:0;display:grid;place-items:center;cursor:grab;touch-action:none;border-radius:8px}
 .grip::before{content:"";width:40px;height:5px;border-radius:9px;background:var(--line);transition:background .15s}
 .grip:hover::before,.grip:focus-visible::before,.palette.dragging .grip::before{background:var(--muted)}
+.hud,.ov{-webkit-user-select:none;user-select:none}.ov input,.ov textarea{user-select:text;-webkit-user-select:text}
 .palette.dragging .grip{cursor:grabbing}
 .griprow .mini{padding:0 7px;font-size:11px;line-height:14px;border-radius:7px}
 .bottom>.palette.free{position:absolute;grid-column:auto;grid-row:auto;z-index:2;width:720px;max-width:calc(100% - 16px)}
@@ -254,8 +255,9 @@ body.show-keys #bKeys{background:var(--sel);border-color:var(--selb)}
 @media (max-width:860px),(max-height:560px){.hud,.ov .card{zoom:.76}}
 @media (max-height:560px){.keys{display:none}.counts{max-height:24vh}.hud{gap:6px}}
 @media (max-height:460px){.hud,.ov .card{zoom:.66}.info{display:none}}
-@media (min-width:2400px) and (min-height:1300px){.hud,.ov .card{zoom:1.25}}
-@media (min-width:3200px) and (min-height:1800px){.hud,.ov .card{zoom:1.5}}
+@media (min-width:1700px) and (min-height:900px){.hud,.ov .card,.ucard,.tcol{zoom:1.25}}
+@media (min-width:2400px) and (min-height:1300px){.hud,.ov .card,.ucard,.tcol{zoom:1.6}}
+@media (min-width:3200px) and (min-height:1800px){.hud,.ov .card,.ucard,.tcol{zoom:2.2}}
 
 @media (max-width:820px){
   .bottom{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}

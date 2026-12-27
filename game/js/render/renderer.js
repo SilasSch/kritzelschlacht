@@ -262,6 +262,7 @@ export function createRenderer(canvasHost) {
   function wet(Q, u, r, t) { const k = r / BUSH_R / BUSH_RES * 1.05; Q.addPart(wetTex, null, u.x, u.y + r * .55 + Math.sin(t * 2.2 + u.seed) * .5, 0, k, k, .5, .5, 0xffffff, 1); }
   // Heller Aufkleberrand hinter dem Körper: im Gedränge bleibt jede Figur einzeln lesbar
   const RIM = 40, rimTex = canvasTex(RIM * 2, RIM * 2, c => { c.fillStyle = '#fffdf4'; c.beginPath(); c.arc(RIM, RIM, RIM - 2, 0, TAU); c.fill(); });
+  const FLAT = new Set(['reiter', 'geist', 'hexe', 'einhorn', 'phoenix', 'frosch', 'jet', 'kampfdrohne', 'bomber']), ROUND = new Set(Object.keys(UNITS).filter(k => ['armee', 'modern', 'mythisch'].includes(UNITS[k].cat) && !FLAT.has(k)));   // nur runde Körper, sonst schaut die Scheibe hervor
   function rim(Q, r) { const k = r * 1.27 / (RIM - 2); Q.addPart(rimTex, UM, 0, 0, 0, k, k, .5, .5, 0xffffff, .92); }
   // Mauerbrocken: 3 kleine graue Steine (Radius 2.6–3.6 Welt-px)
   const STONE_RES = 4;
@@ -549,7 +550,7 @@ export function createRenderer(canvasHost) {
         bar(bars, u, T, rig, sy, 0);
         continue;
       }
-      rim(Q, rig.r);
+      if (ROUND.has(u.type) && !(u.growT > 0)) rim(Q, rig.r);
       const back = rig.weapon && BACK_WEAPON.has(u.type);
       if (back) weaponPart(Q, rig, p, vi, pr, inv);
       // Römer ohne Block: Schild seitlich hinter dem Körper

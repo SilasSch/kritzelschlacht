@@ -288,11 +288,10 @@ export function look(p, o) {
       flameLook(p, a, q, o, .9);
       break;
     case 'jet': {
-      // wächst entlang des Strahls, weißgelb → orange → rot
-      o.r = p.r * (.55 + q * 1.25); o.alpha = a > .15 ? .95 : a / .15 * .95;
-      o.tint = q < .22 ? 0xfff1a8 : q < .48 ? 0xffc23d : q < .75 ? 0xff7a2a : 0xd8432f;
-      o.gR = o.r * 2.4; o.gTint = 0xff8a3a; o.gAlpha = a * .55;
-      o.wR = o.r * HALO_RMUL; o.wAlpha = HALO_ALPHA * a * .6;
+      // Feuerstrahl: gezeichnete Zungen, Spitze in Flugrichtung; wächst entlang des Strahls
+      flameLook(p, a, q, o, 1);
+      o.r = p.r * (.9 + q * 1.5) * (a > .25 ? 1 : a / .25); o.rot = Math.atan2(p.vy, p.vx) + Math.PI / 2 + Math.sin(p.age * 20 + p.life * 99) * .2;
+      o.gR = o.r * 1.8; o.gAlpha = a * .3; o.wR = o.r * HALO_RMUL; o.wAlpha = HALO_ALPHA * a * .5;
       break;
     }
     case 'spark':

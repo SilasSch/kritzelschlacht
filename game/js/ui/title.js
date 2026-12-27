@@ -1,6 +1,6 @@
 // Titelbild (Overhaul 27.12.): läuft beim Start über einer kleinen Dauerschlacht. Von hier geht es mit einem Klick in
 // Tutorial oder Kampagne, Schlacht, Tageschallenge, Sandkasten und Lexikon. Zurück führt der Schriftzug oben links.
-import { tr } from '../i18n.js';
+import { tr, LANG } from '../i18n.js';
 import { spawn } from '../world.js';
 import { placeRect, tRect, tCircle } from '../sim.js';
 
@@ -50,6 +50,14 @@ export function createTitle({ game, save, audio, actions }) {
       item('', ICO.sun, tr('Tageschallenge'), tr('Jeden Tag ein neues Rätsel'), actions.daily),
       item('', ICO.pen, tr('Sandkasten'), tr('Frei malen, alles ausprobieren'), actions.sandbox),
       item('', ICO.book, tr('Lexikon'), tr('Alle Einheiten und ihre Konter'), actions.lexicon));
+    // Ton, Vollbild und Sprache schon auf dem Titelbild
+    const row = document.createElement('div'); row.className = 'trow';
+    const small = (label, fn) => { const b = document.createElement('button'); b.className = 'btn'; b.textContent = label; b.onclick = () => fn(b); row.append(b); return b; };
+    const snd = m => (m ? tr('Ton: aus') : tr('Ton: an'));
+    small(snd(save.muted), b => { b.textContent = snd(actions.mute()); });
+    if (document.fullscreenEnabled) small(tr('Vollbild'), () => { const p = document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen(); if (p && p.catch) p.catch(() => {}); });
+    small(LANG === 'en' ? 'Deutsch' : 'English', () => actions.lang());
+    menu.append(row);
   }
   function show() {
     if (open) return; open = true; build(); was = document.activeElement;

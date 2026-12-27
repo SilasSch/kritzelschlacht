@@ -84,10 +84,10 @@ export function createRenderer(canvasHost) {
 
   /* ---------- Gelände (Shader, ground.js) ---------- */
   const zoneG = new PIXI.Graphics();
-  const zoneText = new PIXI.Text(tr('deine Seite'), { fontFamily: 'Nunito, system-ui, sans-serif', fontWeight: '800', fontSize: 15, fill: 0x4d82f0 });
+  const zoneText = new PIXI.Text(tr('deine Seite'), { fontFamily: "'Patrick Hand', Nunito, system-ui, sans-serif", fontSize: 19, fill: 0x4d82f0 });
   zoneText.alpha = .8; zoneText.anchor.set(1, .75); zoneText.resolution = 3;
   // Schlacht-Modus (Spez. #45): Mittellinie mit den Seiten Blau (links) und Rot (rechts)
-  const sideStyle = c => ({ fontFamily: 'Nunito, system-ui, sans-serif', fontWeight: '800', fontSize: 15, fill: c });
+  const sideStyle = c => ({ fontFamily: "'Patrick Hand', Nunito, system-ui, sans-serif", fontSize: 19, fill: c });
   const sideB = new PIXI.Text(tr('Blau'), sideStyle(0x3f7cff)), sideR = new PIXI.Text(tr('Rot'), sideStyle(0xff4d4d));
   sideB.alpha = sideR.alpha = .85; sideB.anchor.set(1, .75); sideR.anchor.set(0, .75); sideB.resolution = sideR.resolution = 3;
   const noise = noiseTexture();
@@ -122,9 +122,9 @@ export function createRenderer(canvasHost) {
     if (q.cache && !cacheS) { cacheS = new PIXI.Sprite(); L.terrain.addChildAt(cacheS, L.terrain.getChildIndex(ground.box)); L.terrain.removeChild(ground.box); }
   }
   function autoQuality(rawMs, cpuMs) { const q = quality.step(rawMs, cpuMs); if (q) setQuality(q); }
-  function drawGround(world, t, zoom, fresh) {
+  function drawGround(world, t, zoom, fit, fresh) {
     if (!cacheS) { ground.frame(world, t, 1 / (zoom * px)); return; }
-    const k = Math.min(1.5, 2048 / worldW), w = Math.round(worldW * k), h = Math.round(worldH * k);
+    const k = Math.min(2048 / worldW, zoom <= fit * 1.02 ? fit * px : 1.5), w = Math.round(worldW * k), h = Math.round(worldH * k);
     if (!cacheRT || cacheRT.width !== w || cacheRT.height !== h) { if (cacheRT) cacheRT.destroy(true); cacheRT = PIXI.RenderTexture.create({ width: w, height: h }); cacheS.texture = cacheRT; cacheS.scale.set(worldW / w, worldH / h); fresh = true; }
     if (!fresh && cacheN++ % CACHE_EVERY) return;
     ground.frame(world, t, 1 / k); ground.box.scale.set(k); app.renderer.render(ground.box, { renderTexture: cacheRT, clear: true });
@@ -205,6 +205,11 @@ export function createRenderer(canvasHost) {
     c.setTransform(RING_RES, 0, 0, RING_RES, c.canvas.width / 2, c.canvas.height / 2);
     c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.ellipse(0, 0, RING_R * 1.12, RING_R * .42, 0, 0, TAU); c.stroke();
   });
+  // große Flieger (Drache, Hubschrauber): derselbe Ring mit dünnem Strich, sonst wirkt er wie ein leeres Portal
+  const ringBig = canvasTex(Math.ceil((RING_R * 2.24 + 6) * RING_RES), Math.ceil((RING_R * .84 + 6) * RING_RES), c => {
+    c.setTransform(RING_RES, 0, 0, RING_RES, c.canvas.width / 2, c.canvas.height / 2);
+    c.strokeStyle = '#fff'; c.lineWidth = 1.1; c.beginPath(); c.ellipse(0, 0, RING_R * 1.0, RING_R * .36, 0, 0, TAU); c.stroke();
+  });
   // Zielkreis der Bomben, Mörsergranaten und Felsbrocken (Nachtrag 7, #47): flache Ellipse (TARGET_R × TARGET_R · .45) im
   // Sticker-Stil, dunkler Rand O mit hellem Innenstrich und vier kurzen Kerben; per tint gefärbt (der Rand bleibt dunkel)
   const TARGET_RES = 4, TARGET_R = 20, TARGET_SY = .45;
@@ -244,6 +249,20 @@ export function createRenderer(canvasHost) {
     Q.addPart(bushTex, null, u.x, u.y + r * .6, 0, k, k, .5, .5, 0xffffff, 1);
     stats.covered++;
   }
+  // Im Wasser: der untere Teil der Figur verschwindet hinter der Wasseroberfläche, darauf ein Schaumkragen (Overhaul 27.12.)
+  const WET_W = 34, WET_H = 20, WASSER = TERRAIN.wasser.id;
+  const wetTex = canvasTex(WET_W * BUSH_RES, WET_H * BUSH_RES, c => {
+    c.setTransform(BUSH_RES, 0, 0, BUSH_RES, WET_W / 2 * BUSH_RES, WET_H / 2 * BUSH_RES);
+    const g = c.createRadialGradient(0, 0, 5, 0, 0, 15.5); g.addColorStop(0, 'rgba(74,155,196,.92)'); g.addColorStop(.62, 'rgba(74,155,196,.8)'); g.addColorStop(1, 'rgba(74,155,196,0)');
+    c.save(); c.beginPath(); c.moveTo(-17, -3); c.quadraticCurveTo(0, 4.5, 17, -3); c.lineTo(17, 10); c.lineTo(-17, 10); c.closePath(); c.clip(); c.scale(1, .62); c.fillStyle = g; c.fillRect(-17, -17, 34, 34); c.restore();
+    c.lineCap = 'round'; c.strokeStyle = 'rgba(245,253,255,.95)'; c.lineWidth = 1.7; c.beginPath(); c.moveTo(-11, -1.6); c.quadraticCurveTo(0, 3.4, 11, -1.6); c.stroke();
+    c.lineWidth = 1.1; c.strokeStyle = 'rgba(245,253,255,.6)'; c.beginPath(); c.moveTo(-9, 3.4); c.quadraticCurveTo(-1, 6.6, 6, 4.6); c.stroke();
+  });
+  const inWater = (w, u) => !u.T.fly && u.z < 3 && !(u.batT > 0) && w.terr[cellIndex(w, u.x, u.y)] === WASSER;
+  function wet(Q, u, r, t) { const k = r / BUSH_R / BUSH_RES * 1.05; Q.addPart(wetTex, null, u.x, u.y + r * .55 + Math.sin(t * 2.2 + u.seed) * .5, 0, k, k, .5, .5, 0xffffff, 1); }
+  // Heller Aufkleberrand hinter dem Körper: im Gedränge bleibt jede Figur einzeln lesbar
+  const RIM = 40, rimTex = canvasTex(RIM * 2, RIM * 2, c => { c.fillStyle = '#fffdf4'; c.beginPath(); c.arc(RIM, RIM, RIM - 2, 0, TAU); c.fill(); });
+  function rim(Q, r) { const k = r * 1.27 / (RIM - 2); Q.addPart(rimTex, UM, 0, 0, 0, k, k, .5, .5, 0xffffff, .92); }
   // Mauerbrocken: 3 kleine graue Steine (Radius 2.6–3.6 Welt-px)
   const STONE_RES = 4;
   const stoneTex = [2.6, 3.1, 3.6].map((r, k) => canvasTex(Math.ceil((r * 2 + 3) * STONE_RES), Math.ceil((r * 2 + 3) * STONE_RES), c => {
@@ -466,9 +485,10 @@ export function createRenderer(canvasHost) {
         continue;
       }
       blobShadow(u.x, u.y + r * 1.05, r * .85, r * .28);
+      if (r > 16) blobShadow(u.x, u.y + r * 1.05, r * .7, r * .22);
       if (ti) {
         const k = r / RING_R * SH.scale / RING_RES;
-        shadowQ.addPart(ringTex, null, u.x, u.y + r, 0, k, k, .5, .5, C(TEAMS[u.team].c), SH.alpha / SHADOW_ALPHA);
+        shadowQ.addPart(r > 16 ? ringBig : ringTex, null, u.x, u.y + r, 0, k, k, .5, .5, C(TEAMS[u.team].c), SH.alpha / SHADOW_ALPHA);
       }
     }
   }
@@ -525,10 +545,11 @@ export function createRenderer(canvasHost) {
       if (rig.boss) {
         // Boss-Sticker: eigene Teile statt der normalen Rig-Teile
         drawBoss(Q, u, p, rig, vi, tm ? TEAM_INDEX[u.team] || 0 : 0, face, inv);
-        if (Q === groundQ && inCover(coverWorld, u)) bush(Q, u, rig.r);
+        if (Q === groundQ) { if (inCover(coverWorld, u)) bush(Q, u, rig.r); else if (inWater(coverWorld, u)) wet(Q, u, rig.r, t); }
         bar(bars, u, T, rig, sy, 0);
         continue;
       }
+      rim(Q, rig.r);
       const back = rig.weapon && BACK_WEAPON.has(u.type);
       if (back) weaponPart(Q, rig, p, vi, pr, inv);
       // Römer ohne Block: Schild seitlich hinter dem Körper
@@ -550,7 +571,7 @@ export function createRenderer(canvasHost) {
       if (rig.weapon && !back) weaponPart(Q, rig, p, vi, pr, inv);
       // Römer im Block: Schild vor dem Körper, über der Waffe
       if (rig.shield && p.shieldFront) shieldPart(Q, rig, p, vi, inv);
-      if (Q === groundQ && inCover(coverWorld, u)) bush(Q, u, rig.r);
+      if (Q === groundQ) { if (inCover(coverWorld, u)) bush(Q, u, rig.r); else if (inWater(coverWorld, u)) wet(Q, u, rig.r, t); }
       bar(bars, u, T, rig, sy, pr);
     }
     if (Q === groundQ) plants(Q, Infinity);
@@ -890,6 +911,7 @@ export function createRenderer(canvasHost) {
   const words = createWords(PIXI, wordLayer);
   let wordT = -1;
   function consume(events) {
+    for (const e of events) if (e.type === 'blaze') flora.scorch(e.x, e.y);
     words.consume(events, performance.now() / 1000);
     for (let i = 0; i < events.length; i++) {
       const e = events[i];
@@ -971,7 +993,7 @@ export function createRenderer(canvasHost) {
       ground.update(world); flora.rebuild(world); fresh = true;
       terrUpT = t; terrChanged = false; terrForce = false; terrPaint = false;
     }
-    drawGround(world, t, cam.zoom, fresh);
+    drawGround(world, t, cam.zoom, cam.fit, fresh);
     flora.begin(t);
     flatQ.clear(); flora.flats(flatQ, t);
     drawOverlay(world);

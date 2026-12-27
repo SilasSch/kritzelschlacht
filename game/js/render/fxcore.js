@@ -7,7 +7,7 @@
 // unsichtbar (Weiß bleibt Weiß); sichtbar sind die normal gemischten Kerne, Rauch, Staub und Krater.
 // Deckel: höchstens FX_CAP lebende Partikel; je consume() höchstens FRAME_LIMITS Ereignisse je Art mit
 // Partikeln bzw. Decals (500 land-Ereignisse in einem Bild kosten so nur 24 Staubwolken).
-import { UNITS, TERRAIN } from '../data.js';
+import { UNITS, TERRAIN, TEAMS } from '../data.js';
 import { HELI_CRASH_R, DRAGON_CRASH_R, MUZZLE_Z } from '../combat.js';
 import { shade } from './rig.js';
 import { projScreen, BOSS, BOSS_VIS, CHANNEL_LIFT } from './pose.js';
@@ -69,7 +69,7 @@ export function landDust(impact, out = {}) {
 export const JET_N = 20, JET_SPARKS = 5, JET_HAZE = 2, JET_SPREAD = .42, JET_DRAG = 2.4;
 // Brennende Einheiten (u.burnT > 0): je Bild höchstens BURN_FX_UNITS Einheiten (reihum), Flammen
 // ('flame') mit FLAME_RATE + FLAME_RATE_R · r je s auf dem Körper und ein Rauchfaden ('wisp', WISP_RATE je s).
-export const BURN_FX_UNITS = 160, FLAME_RATE = 9, FLAME_RATE_R = .9, WISP_RATE = 3.5;
+export const BURN_FX_UNITS = 160, FLAME_RATE = 4, FLAME_RATE_R = .3, WISP_RATE = 3.5;
 export const WISP = { life: 1.2, rise: 26, wind: 10, grow: 2.2, alpha: .28 };
 /* ---------- Boss-Effekte (Task 12c, Spez. #23) ---------- */
 // Je Bild höchstens BOSS_FX_UNITS Bosse (reihum): Panzer stoßen beim Anfahren EXHAUST_T s lang Abgas am
@@ -238,15 +238,31 @@ export function createParticles(cap = FX_CAP) {
   };
 }
 
+// Gezeichnete Flamme: drei Zungen mit Tuscherand im Wechsel (12 Bilder je s), züngelt auf und schrumpft weg statt zu verblassen
+function flameLook(p, a, q, o, k) {
+  const id = (p.life * 9973) | 0;
+  o.frame = F.flame + ((p.age * 12 | 0) + id) % 3; o.tint = 0xffffff; o.alpha = 1;
+  const g = q < .2 ? .5 + q / .2 * .5 : 1 - (q - .2) * .75;
+  o.r = p.r * 2.1 * k * g; o.rot = Math.sin(p.age * 14 + id) * .16 + Math.max(-.7, Math.min(.7, p.vx * .008));
+  o.gR = p.r * 2.6; o.gTint = 0xff7a2a; o.gAlpha = a * .22;
+  o.wR = p.r * HALO_RMUL; o.wAlpha = HALO_ALPHA * a * .6;
+}
+// Gezeichnete Rauchwolke: quillt auf, steigt, zerfällt am Ende (schrumpft und verblasst)
+function cloudLook(p, a, q, grow, o) {
+  o.frame = F.cloud + ((p.life * 9973) | 0) % 2; o.rot = Math.sin((p.rot || 0) + p.age * .7) * .3;
+  o.r = p.r * (q < .5 ? .55 + (grow * .62 - .55) * (1 - (1 - q * 2) ** 2) : grow * .62 * (1 - (q - .5) * .9));
+  o.alpha = .72 * Math.min(1, q / .06) * Math.min(1, a / .7);
+}
+
 /* ---------- Aussehen ---------- */
 // Bildteile des Atlas in fx.js
 // wave: dünner Ring (Wellen der Fähigkeiten), note: Achtelnote (Heulen), bang: Ausrufezeichen (Schreck)
 // Deckung im Wald: Treffer dieser Arten auf Bodeneinheiten im Wald lassen Blätter fliegen (combat.hurt: Pfeil, Kugel)
 const COVER_HITS = new Set(['bullet', 'arrow', 'pilum', 'firearrow']);   // Pfeilartige wie combat.ARROW_LIKE
 const WOOD_ID = TERRAIN.wald.id, LEAF_COLS = [0x2f6b3b, 0x4e9f5d, 0x8fd18a];
-export const F = { disc: 0, soft: 1, puff: 2, ring: 3, plus: 4, soul: 5, arrow: 6, warm: 7, streak: 8, pilum: 9, wave: 10, note: 11, bang: 12 };
+export const F = { disc: 0, soft: 1, puff: 2, ring: 3, plus: 4, soul: 5, arrow: 6, warm: 7, streak: 8, pilum: 9, wave: 10, note: 11, bang: 12, flame: 13, flame1: 14, flame2: 15, cloud: 16, cloud1: 17 };   // flame 13..15 und cloud 16..17: gezeichnet mit Tuscherand (Overhaul 27.12.)
 // Einheitsradius je Bildteil (F) in Atlas-px: ein Partikel mit r = FRAME_R[f] wird in Originalgröße gezeichnet
-export const FRAME_R = [30, 32, 26, 26, 30, 24, 58, 32, 30, 32, 28, 30, 30];
+export const FRAME_R = [30, 32, 26, 26, 30, 24, 58, 32, 30, 32, 28, 30, 30, 26, 26, 26, 27, 27];
 // Zauber (Spez. #31): Blitz (bolt, zap), Kanalfunken (mote), Kugel am Himmel (orb) und Meteor glühen auch
 export const GLOW_KINDS = new Set(['ember', 'fire', 'flash', 'core', 'light', 'jet', 'spark', 'flame', 'bolt', 'zap', 'mote', 'orb', 'meteor']);
 GLOW_KINDS.add('mgflash'); GLOW_KINDS.add('tracer');   // Nachtrag 7, #49: Mündungsfeuer des Bug-MGs
@@ -269,9 +285,7 @@ export function look(p, o) {
       if (a > .3) { o.gR = p.r * 3; o.gTint = 0xff9a3d; o.gAlpha = (a - .3) / .7 * .6; }
       break;
     case 'fire':
-      o.r = p.r * (.6 + a * .6); o.tint = a > .6 ? 0xffe066 : a > .3 ? 0xff8a3d : 0xe5574f;
-      o.gR = p.r * 2.6; o.gTint = 0xff7a2a; o.gAlpha = a * .5;
-      o.wR = p.r * HALO_RMUL; o.wAlpha = HALO_ALPHA * a;
+      flameLook(p, a, q, o, .9);
       break;
     case 'jet': {
       // wächst entlang des Strahls, weißgelb → orange → rot
@@ -290,9 +304,7 @@ export function look(p, o) {
       o.r = p.r * (1 + q * .8); o.tint = 0xffe2b8; o.alpha = .12 * Math.min(1, .2 + q / .15) * a;
       break;
     case 'flame':
-      o.r = p.r * (.5 + a * .7); o.tint = a > .6 ? 0xffe066 : a > .3 ? 0xff8a3d : 0xe5574f;
-      o.gR = p.r * 2.4; o.gTint = 0xff7a2a; o.gAlpha = a * .5;
-      o.wR = p.r * HALO_RMUL; o.wAlpha = HALO_ALPHA * a * .6;
+      flameLook(p, a, q, o, 1);
       break;
     case 'wash': case 'exhaust': {
       const P = p.k === 'wash' ? WASH : EXHAUST;
@@ -301,8 +313,7 @@ export function look(p, o) {
       break;
     }
     case 'wisp':
-      puffLook(p.age, p.life, WISP.grow, WISP.alpha, PL);
-      o.frame = F.puff; o.r = p.r * PL.scale; o.alpha = PL.alpha;
+      cloudLook(p, a, q, WISP.grow, o);
       break;
     case 'flash':
       o.tint = 0xffe066; o.gR = p.r * 3.5; o.gTint = 0xffcf66; o.gAlpha = a * .9;
@@ -318,6 +329,7 @@ export function look(p, o) {
       break;
     case 'smoke': case 'dust': {
       const P = p.k === 'smoke' ? SMOKE : DUST;
+      if (p.k === 'smoke') { cloudLook(p, a, q, SMOKE.grow * .8, o); break; }
       puffLook(p.age, p.life, P.grow, P.alpha, PL);
       o.frame = F.puff; o.r = p.r * PL.scale; o.alpha = PL.alpha;
       break;
@@ -438,7 +450,7 @@ const PER_LIFE = 1.5;   // je Bild neu gesetzte Teile leben 1,5 Bilder: genau ei
 /* ---------- Ereignisse → Effekte ---------- */
 const TAU = Math.PI * 2;
 const OUTLINE = 0x2a2a33, WATER = 0x62b9ea, ASH = '#3a3d45';
-const SMOKE_COLS = [0x8d929c, 0xa3a8b2, 0x9aa0aa];
+const SMOKE_COLS = [0xc6c4c4, 0xbcbbbe, 0xc7c5c0];
 const DRAG = -Math.log(.9) * 60;    // wie früher ×0.9 je Bild bei 60 fps, jetzt je Sekunde
 
 // hooks.decal(x, y, r, cssColor, alpha): Fleck; hooks.crater(x, y, R): dunkler Ring (Deckkraft 0.1).
@@ -543,7 +555,7 @@ export function createFxCore(hooks = {}, opt = {}) {
     const vx = ((u.mx || 0) + (u.vx || 0)) * .8, vy = ((u.my || 0) + (u.vy || 0)) * .8;
     for (let n = dt * (FLAME_RATE + FLAME_RATE_R * r); n > 0; n -= 1) {
       if (n < 1 && rand() >= n) break;
-      const p = add('flame', bx + rnd(-.6, .6) * r, by + rnd(-.9, .3) * r, rnd(.3, .5), rnd(.35, .55) * (r > 4 ? r : 4));
+      const p = add('flame', bx + rnd(-.6, .6) * r, by + rnd(-.9, .3) * r, rnd(.4, .6), rnd(.36, .56) * (r > 4 ? r : 4));
       if (!p) return;
       p.vx = vx + rnd(-8, 8); p.vy = vy - rnd(28, 50); p.drag = 1;
     }
@@ -750,7 +762,7 @@ export function createFxCore(hooks = {}, opt = {}) {
     const ns = fire ? 3 : 6;
     for (let i = 0; i < ns; i++) {
       const a = (i / ns) * TAU + rnd(-.4, .4), d = rnd(.1, .45) * R;
-      puff('smoke', x + Math.cos(a) * d, y + Math.sin(a) * d * .6, smokeLife, Math.max(5, rnd(.28, .42) * R));
+      puff('smoke', x + Math.cos(a) * d, y + Math.sin(a) * d * .6, smokeLife, Math.max(5, rnd(.17, .27) * R));
     }
   }
 
@@ -1308,8 +1320,8 @@ export function createFxCore(hooks = {}, opt = {}) {
       // Waldbrand (wildfire.js): je brennender Zelle ein paar Flammen, gegen Ende Rauch; beim Ausbrennen ein Rußfleck
       case 'blaze': {
         if (!take('misc')) break;
-        const n = e.t > .25 ? 2 : 1;
-        for (let i = 0; i < n; i++) { const p = add('flame', e.x + rnd(-5, 5), e.y + rnd(-4, 3), rnd(.35, .55), rnd(3, 4.6)); if (!p) break; p.vx = rnd(-8, 8); p.vy = -rnd(35, 60); p.drag = 1.2; }
+        // wenige große, gezeichnete Zungen statt vieler Punkte; je Zelle nur jedes dritte Mal
+        if (rand() < (e.t > .25 ? .36 : .2)) { const p = add('flame', e.x + rnd(-5, 5), e.y + rnd(-6, 3), rnd(.5, .8), rnd(4.6, 8)); if (p) { p.vx = rnd(-5, 5); p.vy = -rnd(14, 26); p.drag = 1; } }
         if (e.t < .5 && rand() < .5) wisp(e.x + rnd(-4, 4), e.y - 8, rnd(3, 4.5), 0x6f6a66);
         break;
       }
@@ -1326,9 +1338,10 @@ export function createFxCore(hooks = {}, opt = {}) {
         // aufgestanden als Ghul oder zerfallen (vamp-Ereignis zeigt das): kein Seelchen, kein Fleck
         if (e.ghoul || e.crumble) break;
         if (!take('death')) break;
+        const col = e.team && TEAMS[e.team] ? TEAMS[e.team].c : T.col;   // Farbe der Mannschaft, nicht der Grundfigur
         const y = e.y - (e.z || 0);   // Flieger sterben in ihrer Höhe
-        decal(e.x, e.y + T.r * .7, T.r * 1.1, shade(T.col, -.25), .13);
-        dots(e.x, y, 5, 60, .5, 1.5, 3.5, colorNum(T.col));
+        decal(e.x, e.y + T.r * .7, T.r * 1.1, shade(col, -.25), .13);
+        dots(e.x, y, 5, 60, .5, 1.5, 3.5, colorNum(col));
         const p = add('soul', e.x, y - T.r, 1.3, Math.min(9, T.r * .7 + 2));
         if (p) { p.vx = rnd(-8, 8); p.vy = -28; }
         break;

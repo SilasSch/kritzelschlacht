@@ -255,7 +255,7 @@ body.show-keys #bKeys{background:var(--sel);border-color:var(--selb)}
 @media (max-width:860px),(max-height:560px){.hud,.ov .card{zoom:.76}}
 @media (max-height:560px){.keys{display:none}.counts{max-height:24vh}.hud{gap:6px}}
 @media (max-height:460px){.hud,.ov .card{zoom:.66}.info{display:none}}
-@media (min-width:1700px) and (min-height:900px){.hud,.ov .card,.ucard,.tcol{zoom:1.25}}
+@media (min-width:1700px) and (min-height:900px){.hud,.ov .card,.tcol{zoom:1.25}.ucard{zoom:1.1}}
 @media (min-width:2400px) and (min-height:1300px){.hud,.ov .card,.ucard,.tcol{zoom:1.6}}
 @media (min-width:3200px) and (min-height:1800px){.hud,.ov .card,.ucard,.tcol{zoom:2.2}}
 
@@ -562,7 +562,7 @@ input[type=range]::-moz-range-thumb{width:15px;height:17px;border-radius:50%;bac
 .edbar input[type=text],.edbar input[type=number],.edcats,.edbar .edb,.edbar .edpts{font-size:15px;font-weight:400}
 .hero .n,.lex h3{font-weight:400}
 /* Titelbild */
-#ovTitle{background:linear-gradient(90deg,rgba(43,24,12,.62) 0,rgba(43,24,12,.34) 34%,rgba(43,24,12,0) 62%);align-items:center;justify-content:flex-start;padding:0 0 0 clamp(24px,6vw,110px);z-index:9}
+#ovTitle{background:linear-gradient(90deg,rgba(43,24,12,.5) 0,rgba(43,24,12,.2) 26%,rgba(43,24,12,0) 42%);align-items:center;justify-content:flex-start;padding:0 0 0 clamp(24px,6vw,110px);z-index:9}
 body.title .hud,body.title #coach,body.title .banner,body.title .toast{visibility:hidden}
 .tcol{display:flex;flex-direction:column;gap:clamp(10px,2.4vh,26px);width:min(460px,86vw)}
 .tlogo{font-family:var(--f-logo);font-weight:400;font-size:clamp(50px,7.4vw,112px);line-height:.86;margin:0;color:#fff;letter-spacing:1px;transform:rotate(-4deg);white-space:nowrap;-webkit-text-stroke:.07em var(--ink);paint-order:stroke fill;filter:drop-shadow(.03em .06em 0 var(--ink)) drop-shadow(.05em .12em .12em rgba(30,14,4,.45))}
@@ -578,6 +578,19 @@ body.title .hud,body.title #coach,body.title .banner,body.title .toast{visibilit
 .tb:nth-child(odd){transform:rotate(-.7deg)}.tb:nth-child(even){transform:rotate(.6deg)}
 .tb:hover,.tb:focus-visible{transform:translateX(12px) rotate(-1deg);background:#ffe28a;box-shadow:3px 7px 0 var(--ink);outline:none}.tb:active{transform:translateX(8px)}
 .tb.main{background:var(--go);color:#fff;width:min(390px,84vw);padding:12px 20px 12px 16px}.tb.main b{font-size:30px}.tb.main small{color:#fff;font-size:16.5px}.tb.main svg{stroke:#fff;fill:#fff;width:32px;height:32px}.tb.main:hover,.tb.main:focus-visible{background:#ff7d4c}
+.trow{display:flex;gap:8px;margin-top:6px}.trow .btn{font-size:15px;padding:4px 12px}
+/* Kapitelbilder, Kopfzeile mit Schließen, ruhige Überschriften (Kritikrunde 27.12.) */
+.ch .pics{display:flex;align-items:flex-end;justify-content:center;gap:2px;height:78px;margin:-2px -4px 6px;border-bottom:2px solid var(--ink);background:linear-gradient(#dff0f4 0 62%,#cfe3b4 62%);border-radius:8px 6px 0 0;overflow:hidden}
+.ch .pics img{width:25%;max-width:58px;height:auto;margin:0 -1px 4px}.ch .pics img:nth-child(n+3){transform:scaleX(-1)}
+.ch.locked .pics,.ch.soon .pics{background:#e3d8c2;border-color:#b9ab91}.ch.locked .pics img,.ch.soon .pics img{filter:brightness(0) opacity(.42)}
+#ovList .card.wide{max-width:1080px}#ovList .ch .nm{font-size:17px;overflow-wrap:anywhere}#ovList .chgrid{grid-template-columns:repeat(auto-fill,minmax(185px,1fr))}
+#ovList .btnrow{position:sticky;bottom:-22px;margin:0 -22px -22px;padding:10px 22px 14px;background:#fffcf3;border-top:2px dashed #cbbd9f;z-index:2}
+.card h2,.uc-nm{color:var(--ink);-webkit-text-stroke:0;text-shadow:none}.card h2.win{color:var(--go);-webkit-text-stroke:1.4px var(--ink);text-shadow:2px 3px 0 var(--ink)}
+.lex section{margin-top:14px}.lex h3{margin:14px 0 10px;font-size:23px}.fmnote{margin:0 0 14px!important}.lexgrid{align-items:stretch}
+.counts .row span:not(.pw){min-width:34px}.counts .pw{flex:0 0 64px;max-width:none}
+input[type=checkbox]:not(.switch input){appearance:none;-webkit-appearance:none;width:18px;height:18px;margin:0;border:2px solid var(--ink);border-radius:5px 4px 6px 4px;background:#fffdf7;vertical-align:-3px;cursor:pointer}
+input[type=checkbox]:not(.switch input):checked{background:#ffd23f url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3.4 4L13.5 3' fill='none' stroke='%232a2a33' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E") center/contain}
+@media (max-height:1100px){#ucard .uc-syn{display:none}}
 #cv{transition:opacity .35s}body.turn #cv{opacity:.0}
 @media (prefers-reduced-motion:reduce){.tlogo span,.tb,.ov:not([hidden])>.card,.toast{animation:none}.btn,.mini,.go,.tb,.ub img,.ch,.lv{transition:none}}
 </style>

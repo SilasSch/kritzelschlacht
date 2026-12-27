@@ -205,9 +205,9 @@ vec2 r = mat2(.8, .6, -.6, .8) * p; float cr = nz(r * 3.1).g * .5 + nz(r * 1.7 +
       vec3 wt = vec3(.985, .975, .95) * pow(wc, vec3(.82 + .42 * n1.r + .2 * (grain - .5)));
       // Wellen: zwei gegenläufige, flach gedrückte Rauschfelder; ihre Höhenlinien sind die Kämme
       float q = nz(vec2(p.x * .42 + uD * 3., p.y * 1.25 + uD)).r + nz(vec2(p.x * .55 - uD * 3., p.y * 1.5 + 77.)).r;
-      float cr = 1. - smoothstep(.012, .05, abs(q - 1.12)), tr = 1. - smoothstep(.0, .22, abs(q - .78));
+      float cm = smoothstep(.36, .62, nz(p * .8 + 11.).g), cr = 1. - smoothstep(.05 * cm * .3, .012 + .042 * cm, abs(q - 1.12)), tr = 1. - smoothstep(.0, .22, abs(q - .78));
       wt = mix(wt, wt * vec3(.74, .87, .95), tr * .6);
-      wt = mix(wt, vec3(.95, .99, 1.), cr * (.35 + .4 * dp) * step(.42, nz(p * .8 + 11.).g));
+      wt = mix(wt, vec3(.95, .99, 1.), cr * (.35 + .4 * dp) * smoothstep(0., .25, cm));
       // Spiegelung des Lampenlichts und einzelne Glanzpunkte
       float sp = nz(vec2(p.x * .9 + uD * 2., p.y * 2.3)).g * nz(vec2(p.x * 1.1 - uD * 2., p.y * 2.9 + 50.)).g;
       wt += smoothstep(.60, .72, sp) * vec3(.5, .47, .38) * smoothstep(8., 30., dist);

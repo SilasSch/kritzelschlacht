@@ -143,7 +143,7 @@ const game = {
   // Nicht malbare Typen (paint: false, der Ghul) sind nie die Auswahl, auch nicht über das Lexikon (Vorgabe 3)
   select(k) { if (UNITS[k] && UNITS[k].paint === false) return; game.sel = k; ui.renderUnits(); },
   setBrush(v) { game.brush = clamp(Math.round(v), 10, 150); ui.syncBrush(); },
-  setTeam(k) { game.curTeam = k; ui.buildChips(); },
+  setTeam(k) { game.curTeam = k; ui.buildChips(); ui.renderUnits(); },
   setTeamMode(on) {
     if (game.mission || game.battle || game.editor) { ui.updateMode(); return; }
     world.teamMode = !!on; world.contested = false;
@@ -310,6 +310,7 @@ function loadMission(x, custom = null) {
 }
 // Ein Level direkt (auch ohne Kapitel: Tutorial, Tageschallenge, eigene Level). opts: { chapter, idx, kind, custom }
 function loadLevelDef(def, opts = {}) {
+  world.doodle = [...String(def.id || 'x')].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 97, 7);   // Kritzeleien am Rand je Level anders (flora.js)
   if (game.watch) game.toggleWatch(false);
   endReplay(true);
   if (opts.kind !== 'tutorial') coach.stop();
@@ -1142,23 +1143,25 @@ const team = createTeamUI({ game, world, ui, audio, onlineFight, clearWorld, und
 /* ---------- Titelbild und Kampfkamera (Overhaul 27.12.) ---------- */
 let titleN = Math.random() * 4 | 0, titleT = 0;
 const TITLE_MAX = 40;
-function titleStage() { clearWorld(); titleScene(world, titleN++); titleT = 0; markAll(); rebuildHash(world); }
+function titleStage() { clearWorld(); world.doodle = 3; titleScene(world, titleN++); titleT = 0; markAll(); rebuildHash(world); }
 const title = createTitle({ game, save, audio, actions: {
   nextLevel() { for (const c of CHAPTERS) for (const l of c.levels) if (!save.stars[l.id] && game.unlocked(l.id)) return l; return null; },
   tutorial: () => game.startTutorial(), mission: id => loadMission(id), campaign: () => { enterSandbox(); ui.openChapters(); }, battle: () => enterBattle(),
   daily: () => game.playDaily(), sandbox: () => { if (!save.tutorial) game.skipTutorial(); enterSandbox(); }, lexicon: () => ui.openLexicon(),
+  mute: () => { game.toggleMute(); return save.muted; }, lang: () => document.getElementById('bLang').click(),
   canOpen: () => !(game.battle && game.battle.hot) && !game.replayState && !(game.mission && game.mission.phase === 'battle'),
   stage(on) {
     if (on) { if (game.watch) game.toggleWatch(false); enterSandbox(); saveSandbox(); game.title = true; game.paused = false; game.speed = 1; game.slow = false; titleStage(); }
-    else { game.title = false; world.props = null; clearWorld(); cam.zoom = cam.fit; clampCamera(cam); restoreSandbox(); ui.refresh(); }
+    else { game.title = false; world.props = null; world.doodle = 0; clearWorld(); cam.zoom = cam.fit; clampCamera(cam); restoreSandbox(); ui.refresh(); }
   },
 } });
 game.showTitle = () => title.show();
 { const kb = actions.keysBlocked; actions.keysBlocked = () => kb() || title.open; }
 // langsame Fahrt über die Bühne
 function titleCam(t) {
-  cam.zoom = cam.fit * 1.3; const vw = cam.viewW / cam.zoom, vh = cam.viewH / cam.zoom;
-  cam.x = (world.W - vw) * (.16 + .16 * Math.sin(t * .07)); cam.y = (world.H - vh) * (.5 + .22 * Math.sin(t * .05 + 1)); clampCamera(cam);
+  const k = .5 - .5 * Math.cos(t * .09);   // vom ganzen Block auf dem Tisch langsam an die Schlacht heran und zurück
+  cam.zoom = cam.fit * (1 + .22 * k); const vw = cam.viewW / cam.zoom, vh = cam.viewH / cam.zoom;
+  cam.x = world.W * .60 - vw * .64; cam.y = world.H * .53 - vh * .5; clampCamera(cam);
 }
 const bcam = createBattleCam(cam);
 actions.userCam = () => bcam.release();

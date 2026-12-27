@@ -1549,6 +1549,9 @@ const EN = {
   "Jeden Tag ein neues Rätsel": "A new puzzle every day",
   "Frei malen, alles ausprobieren": "Paint freely, try everything",
   "Alle Einheiten und ihre Konter": "Every unit and its counters",
+  "Ton: an": "Sound: on",
+  "Ton: aus": "Sound: off",
+  "Vollbild": "Fullscreen",
   "Zum Titelbild": "Back to the title screen",
 };
 export default EN;

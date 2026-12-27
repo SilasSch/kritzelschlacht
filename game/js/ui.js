@@ -72,6 +72,13 @@ function cardHTML(t, pic, mini, opt = {}) {
 export function createUI(game) {
   const icons = {};
   const icon = k => icons[k] || (icons[k] = iconURL(k));
+  // Leiste in der Farbe der eigenen Mannschaft (Overhaul 27.12.): was man malt, sieht auf dem Feld genauso aus
+  const barIcon = k => {
+    if (!UNITS[k] || !game.world.teamMode) return icon(k);
+    const i = Math.max(0, TEAM_KEYS.indexOf(game.mission || game.battle ? 'blau' : game.editor ? 'rot' : game.curTeam)), id = k + '|' + i;
+    return icons[id] || (icons[id] = iconURL(k, 64, i));
+  };
+  let barTeam = null;
   // Porträts der Karten: größer gezeichnet (scharf auf HiDPI) und in der Teamvariante des Atlas, wenn Teamkampf läuft
   const portraits = {};
   const teamVi = () => (game.world.teamMode && !game.mission && !game.battle ? Math.max(0, TEAM_KEYS.indexOf(game.curTeam)) : 0);
@@ -105,7 +112,7 @@ export function createUI(game) {
       b.dataset.k = k; b.dataset.slot = idx + 1;
       if (!UNITS[k]) b.title = tr('{n} (Taste {k})', { n: tr(D.n), k: idx + 1 });
       b.setAttribute('aria-label', tr(D.n));
-      const img = document.createElement('img'); img.src = icon(k); img.alt = ''; b.append(img);
+      const img = document.createElement('img'); img.src = barIcon(k); img.alt = ''; b.append(img);
       if ((mis || game.battle) && UNITS[k]) { const s = document.createElement('small'); s.textContent = fmtPts(UNITS[k].cost); b.append(s); }
       b.onclick = () => game.select(k);
       box.append(b);
@@ -284,6 +291,7 @@ export function createUI(game) {
     $('misBar').hidden = !mis; $('batBar').hidden = !bat; $('bDice').hidden = !!mis || !!bat; $('bWatch').hidden = !!mis || !!bat || !!game.editor; $('teamBox').hidden = !!mis || !!bat;
     $('teamToggle').checked = game.world.teamMode;
     $('chips').hidden = !game.world.teamMode || !!mis || !!bat;
+    const bk = game.world.teamMode ? (mis || bat ? 'blau' : game.editor ? 'rot' : game.curTeam) : ''; if (barTeam !== null && bk !== barTeam) { barTeam = bk; renderUnits(); } barTeam = bk;
     if (bat) updateBattle();
     if (mis) {
       // Level ohne Kapitel (Tutorial, Tageschallenge, eigene Level): nur der Name
@@ -360,6 +368,11 @@ export function createUI(game) {
     $('listTut').hidden = t !== 'kampagne';
     $('listBack').hidden = true;
   }
+  // Kapitelbild: vier Figuren des Kapitels, zwei blaue gegen zwei rote; noch gesperrte Kapitel nur als Schattenriss
+  const ART = { grundausbildung: ['krieger', 'ritter', 'drache', 'panzer'], burgen: ['ritter', 'grenadier', 'koenig', 'schuetze'], rom: ['roemer', 'schuetze', 'elefant', 'wolf'], wildnis: ['wolf', 'baer', 'elefant', 'krokodil'],
+    akademie: ['magier', 'hexe', 'zyklop', 'phoenix'], vampire: ['vampir', 'geist', 'ghul', 'vampir'], modern: ['soldat', 'mg', 'panzer', 'heli'], finale: ['koenig', 'panzer', 'drache', 'troll'], schrott: ['minibot', 'laserbot', 'mega', 'tesla'], urzeit: ['hoehle', 'mammut', 'rex', 'raptor'] };
+  const chapterArt = c => { const own = (ART[c.id] || []).filter(k => UNITS[k]); return own.length ? own : [...new Set(c.levels.flatMap(l => l.units || []))].filter(k => UNITS[k]).slice(0, 4); };
+  const bigs = {}, big = (k, i) => bigs[k + i] || (bigs[k + i] = iconURL(k, 112, TEAM_KEYS.indexOf(i ? 'rot' : 'blau')));
   function openChapters(t = listTab) {
     if (t === 'eigene') { openCustomList(); listTabs('eigene'); return; }
     if (t === 'erfolge') { openAchievements(game); listTabs('erfolge'); return; }
@@ -383,7 +396,7 @@ export function createUI(game) {
         : !open ? `<span class="tag lock">${LOCK}${tr('Gesperrt')}</span>`
         : `<span class="prog"><i style="width:${(p.done / p.total * 100).toFixed(1)}%"></i></span>
            <span class="cnt"><b class="st">★</b> ${p.stars}/${p.maxStars} · ${tr('{a}/{b} geschafft', { a: p.done, b: p.total })}</span>`;
-      b.innerHTML = `<span class="no">${tr('Kapitel {i}', { i: ci + 1 })}</span><span class="nm">${esc(tr(c.n))}</span><span class="ds">${esc(tr(c.d))}</span><span class="foot">${state}</span>`;
+      b.innerHTML = `<span class="pics">${chapterArt(c).map((k, i) => `<img src="${big(k, i > 1 ? 1 : 0)}" alt="">`).join('')}</span><span class="no">${tr('Kapitel {i}', { i: ci + 1 })}</span><span class="nm">${esc(tr(c.n))}</span><span class="ds">${esc(tr(c.d))}</span><span class="foot">${state}</span>`;
       if (open) b.onclick = () => openChapter(c.id);
       g.append(b);
     });

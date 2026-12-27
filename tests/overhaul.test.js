@@ -2,7 +2,8 @@
 import test from 'node:test';
 import assert from 'node:assert/strict';
 import { buildMasks, bakeNoise, CHANNEL, DIST_MAX } from '../game/js/render/ground.js';
-import { growAt, windAt } from '../game/js/render/flora.js';
+import { squares } from '../game/js/i18n.js';
+import { growAt, windAt, doodles } from '../game/js/render/flora.js';
 import { createQuality, levels, HOLD } from '../game/js/render/quality.js';
 import { frameOf, createBattleCam, BCAM } from '../game/js/battlecam.js';
 import { createCamera, setMargin, worldToScreen, zoomAt } from '../game/js/camera.js';
@@ -97,4 +98,16 @@ test('Ton: Mauertreffer, Blitz, Spucke und Steine sind nicht mehr stumm', () => 
   assert.equal(eventSound({ type: 'wallHit' }), 'chip'); assert.equal(eventSound({ type: 'wallHit', broken: true }), 'crumble');
   for (const kind of ['lightning', 'spit', 'arrow']) assert.ok(eventSound({ type: 'hit', kind }));
   assert.ok(eventSound({ type: 'miss', kind: 'rock' }));
+});
+
+test('Texte: Entfernungen erscheinen in Kästchen statt in px', () => {
+  assert.equal(squares('bis 150 px weit', 'de'), 'bis 6 Kästchen weit'); assert.equal(squares('ab 60 px', 'de'), 'ab 2,5 Kästchen');
+  assert.equal(squares('within 25 px', 'en'), 'within 1 square'); assert.equal(squares('30 % mehr', 'de'), '30 % mehr');
+});
+
+test('Kritzeleien: je Karte fest, jede Zeichnung höchstens einmal, innerhalb des Blatts', () => {
+  for (let s = 0; s < 40; s++) {
+    const a = doodles(1600, 900, s); assert.deepEqual(a, doodles(1600, 900, s));
+    assert.equal(new Set(a.map(d => d.v)).size, a.length); assert.ok(a.every(d => d.x > 40 && d.x < 1560 && d.y > 60 && d.y <= 900));
+  }
 });

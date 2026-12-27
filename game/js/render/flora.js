@@ -48,6 +48,18 @@ export function growAt(terrAt, i, j, winter) {
   return null;
 }
 
+// Plätze der Kritzeleien: ein verwürfeltes 4 × 3-Raster, je Karte (seed) eine andere Auswahl (rein, getestet)
+export function doodles(W, H, seed = 0) {
+  const out = [];
+  for (let j = 0; j < 3; j++) for (let i = 0; i < 4; i++) {
+    const h = hh(i + seed * 7, j, 11), a = hh(i, j + seed * 5, 12), b = hh(i + 3, j + seed, 13); if (h < .38) continue;
+    const v = Math.floor(hh(i + j * 4, seed, 14) * 7), s = v === 6 ? 1 : .9 + a * .5;
+    if (out.some(d => d.v === v)) continue;
+    out.push({ x: (i + .22 + a * .56) / 4 * W, y: (j + .4 + b * .5) / 3 * H, k: 'doodle', v, s, r: (v === 6 ? 50 : 30) * s, tall: false });
+  }
+  return out;
+}
+
 /* ---------- Zeichnungen (Sticker-Stil der Figuren: Umriss O, flache Farbe, ein Glanzlicht) ---------- */
 function tex(w, h, paint) {   // Ursprung = Fußpunkt (Mitte unten, 3 px über der Kante)
   const cv = document.createElement('canvas'); cv.width = Math.ceil(w * S); cv.height = Math.ceil(h * S);
@@ -123,14 +135,25 @@ export function bakeFlora() {
   };
   // Häuschen mit Licht im Fenster (nur Titelbild, world.props)
   T.hut = [[tex(84, 82, c => {
-    blob(c, [[13, -44], [13, -66], [22, -66], [22, -36]], '#b4836a', 1.8); line(c, 1, '#7d5344', 14, -58, 21, -58); line(c, 1, '#7d5344', 14, -51, 21, -51);
+    c.beginPath(); c.rect(13, -66, 9, 26); c.fillStyle = '#b4836a'; c.fill(); c.lineWidth = 1.8; c.strokeStyle = O; c.stroke(); c.beginPath(); c.rect(11.5, -68, 12, 4); c.fill(); c.stroke(); line(c, 1, '#7d5344', 14, -58, 21, -58); line(c, 1, '#7d5344', 14, -51, 21, -51);
     c.beginPath(); c.moveTo(-27, 0); c.lineTo(-26, -31); c.lineTo(26, -31); c.lineTo(27, 0); c.closePath(); c.fillStyle = '#efe2c8'; c.fill(); c.lineWidth = 2; c.strokeStyle = O; c.stroke();
     for (const [x, y] of [[-20, -5], [-6, -25], [21, -6], [4, -4], [-23, -26]]) line(c, 1, 'rgba(120,96,70,.45)', x, y, x + 4, y);
-    c.beginPath(); c.moveTo(-35, -28); c.quadraticCurveTo(-18, -42, -1, -60); c.quadraticCurveTo(16, -43, 35, -28); c.quadraticCurveTo(0, -31.5, -35, -28); c.closePath(); c.fillStyle = '#c8583f'; c.fill(); c.lineWidth = 2; c.stroke();
+    c.beginPath(); c.moveTo(-35, -28); c.quadraticCurveTo(-18, -42, -1, -60); c.quadraticCurveTo(16, -43, 35, -28); c.quadraticCurveTo(0, -31.5, -35, -28); c.closePath(); c.fillStyle = '#c8583f'; c.fill(); c.lineWidth = 2; c.strokeStyle = O; c.stroke();
     for (let r = 0; r < 4; r++) for (let i = -r - 1; i <= r + 1; i++) line(c, 1, 'rgba(90,30,24,.6)', i * 7 - 3, -52 + r * 6.4, i * 7, -49.6 + r * 6.4, i * 7 + 3, -52 + r * 6.4);
-    c.beginPath(); c.moveTo(-6, 0); c.lineTo(-6, -15); c.quadraticCurveTo(0, -21, 6, -15); c.lineTo(6, 0); c.closePath(); c.fillStyle = '#8a5a34'; c.fill(); c.lineWidth = 1.6; c.stroke(); c.fillStyle = '#ffd34d'; c.beginPath(); c.arc(3, -7, 1.1, 0, TAU); c.fill();
+    c.beginPath(); c.moveTo(-6, 0); c.lineTo(-6, -15); c.quadraticCurveTo(0, -21, 6, -15); c.lineTo(6, 0); c.closePath(); c.fillStyle = '#8a5a34'; c.fill(); c.lineWidth = 1.6; c.strokeStyle = O; c.stroke(); c.fillStyle = '#ffd34d'; c.beginPath(); c.arc(3, -7, 1.1, 0, TAU); c.fill();
     for (const x of [-17, 16]) { c.fillStyle = '#ffc94f'; c.fillRect(x - 5, -22, 10, 10); c.fillStyle = '#fff0b0'; c.fillRect(x - 4, -18, 8, 5); c.lineWidth = 1.6; c.strokeStyle = O; c.strokeRect(x - 5, -22, 10, 10); line(c, 1.2, O, x, -22, x, -12); line(c, 1.2, O, x - 5, -17, x + 5, -17); }
   })]];
+  // Bleistiftkritzeleien und ein Kaffeerand auf dem freien Papier (nur Deko, blass: sie dürfen nie wie Gelände aussehen)
+  const P = '#77747f', sk = (w, h, f) => [tex(w, h, c => { c.globalAlpha = .8; f((...p) => line(c, 1.3, P, ...p), (x, y, r, a = 0, b = TAU) => { c.lineWidth = 1.3; c.strokeStyle = P; c.beginPath(); c.arc(x, y, r, a, b); c.stroke(); }, c); })];
+  T.doodle = [
+    sk(56, 56, (l, o) => { o(0, -24, 9); for (let i = 0; i < 9; i++) { const a = i / 9 * TAU; l(Math.cos(a) * 13, -24 + Math.sin(a) * 13, Math.cos(a) * (18 + i % 2 * 3), -24 + Math.sin(a) * (18 + i % 2 * 3)); } o(-3, -26, .8); o(3, -26, .8); o(0, -24, 4, .4, 2.7); }),
+    sk(84, 66, l => { l(-32, 0, -32, -34, -20, -34, -20, 0); l(20, 0, 20, -34, 32, -34, 32, 0); l(-20, -22, 20, -22); l(-34, 0, 34, 0); l(-34, -34, -34, -40, -29, -40, -29, -36, -24, -36, -24, -40, -18, -40, -18, -34); l(18, -34, 18, -40, 23, -40, 23, -36, 28, -36, 28, -40, 34, -40, 34, -34); l(-6, 0, -6, -10, 0, -15, 6, -10, 6, 0); l(-26, -40, -26, -56, -14, -52, -26, -48); }),
+    sk(60, 60, (l, o) => { l(-9, -2, -8, -50); l(9, -2, 9, -51); l(-26, -18, 26, -17); l(-25, -35, 26, -34); l(-22, -49, -13, -40); l(-13, -49, -22, -40); o(0, -26, 5); l(13, -13, 22, -4); l(22, -13, 13, -4); o(-17, -9, 5); l(14, -48, 23, -40); l(23, -48, 14, -40); }),
+    sk(96, 40, l => { l(-42, -14, -10, -30, 26, -14); l(26, -14, 14, -14); l(26, -14, 22, -25); l(34, -8, 42, -18); l(34, -18, 42, -8); }),
+    sk(46, 46, l => { l(0, -40, 5, -26, 19, -26, 8, -17, 13, -3, 0, -12, -13, -3, -8, -17, -19, -26, -5, -26, 0, -40); }),
+    sk(70, 50, (l, o) => { o(-14, -16, 13); o(-18, -19, 1); o(-10, -19, 1); l(-1, -14, 24, -34); l(24, -34, 28, -40, 20, -37, 24, -34); l(2, -20, 7, -13); l(-27, -22, -14, -32, -1, -22); }),
+    [tex(120, 116, c => { c.lineCap = 'butt'; for (let i = 0; i < 46; i++) { const a = i / 46 * TAU; c.globalAlpha = .10 + .16 * hh(i, 3) + (a > 3.6 && a < 5 ? -.08 : .05); c.strokeStyle = '#8a5a30'; c.lineWidth = 2.6 + 2 * hh(i, 4); c.beginPath(); c.arc(0, -56, 46 + hh(i, 5) * .8, a, a + TAU / 46 + .02); c.stroke(); } c.globalAlpha = .06; c.fillStyle = '#8a5a30'; c.beginPath(); c.arc(0, -56, 45, 0, TAU); c.fill(); })],
+  ];
   T.briar = [[tex(26, 18, c => briar(c, 1))], [tex(26, 18, c => briar(c, -1))]];
   const stone = (w, h, f) => tex(w + 6, h + 7, c => { blob(c, [[-w / 2, 0], [-w * .42, -h * .7], [-w * .05, -h], [w * .38, -h * .75], [w / 2, -h * .1], [w * .2, 1]], f, 1.4); line(c, 1.2, 'rgba(255,255,255,.7)', -w * .28, -h * .62, -w * .1, -h * .8); line(c, .9, 'rgba(42,42,51,.45)', w * .1, -h * .55, w * .2, -h * .2); });
   T.stone = [[stone(11, 7, '#b3aea6')], [stone(8, 6, '#9b9aa0')], [stone(14, 9, '#c4b9a8')]];
@@ -168,9 +191,13 @@ export function createFlora({ shadowTex, reduced = false }) {
       const key = j * cols + i, o = old.get(key), arr = T[e.k][e.v];
       e.tex = arr[winter && arr.length > 1 ? 1 : 0]; e.flip = hh(i, j, 5) < .5 ? -1 : 1; e.fade = 1; e.want = 1; e.tint = e.k === 'tree' || e.k === 'bush' ? TINTS[(hh(i, j, 6) * TINTS.length) | 0] : 0xffffff; e.lean = e.k === 'tree' ? (hh(i, j, 7) - .5) * .16 : 0;
       // Neu gewachsenes ploppt auf (Malen), Verwandeltes steht gleich da
-      e.born = o ? (o.k === e.k ? o.born : 1) : 0; if (o && o.k === e.k) e.fade = o.fade;
+      e.born = o ? (o.k === e.k ? o.born : 1) : 0; if (o && o.k === e.k) { e.fade = o.fade; e.char = o.char; }
       if (first) e.born = 1;
       map.set(key, e); (e.tall ? tall : flat).push(e);
+    }
+    for (const d of doodles(W, H, world.doodle || 0)) {
+      let free = !winter; for (let a = 0; free && a < 12; a++) for (const q of [.4, 1]) if (at(d.x + Math.cos(a / 12 * TAU) * d.r * q, d.y - d.r * .8 + Math.sin(a / 12 * TAU) * d.r * q)) { free = false; break; }
+      if (free) flat.unshift({ ...d, tex: T.doodle[d.v][0], flip: 1, fade: d.v === 6 ? 1 : .5, want: 1, born: 1 });
     }
     for (const p of world.props || []) tall.push({ ...p, tex: T[p.k][0][0], flip: 1, fade: 1, want: 1, born: 1 });
     first = false;
@@ -195,18 +222,24 @@ export function createFlora({ shadowTex, reduced = false }) {
   // Licht flackert aus den Fenstern aufs Papier, aus dem Schornstein zieht Rauch mit dem Wind
   function hearth(Q, e, t) {
     const f = reduced ? 1 : .86 + .08 * Math.sin(t * 7.3) + .06 * Math.sin(t * 11.9 + 1);
-    for (const x of [-17, 16]) { Q.addPart(shadowTex, null, e.x + x * e.s, e.y - 17 * e.s, 0, .62 * e.s, .5 * e.s, .5, .5, 0xffc34a, .5 * f); Q.addPart(shadowTex, null, e.x + x * 1.25 * e.s, e.y + 7 * e.s, 0, .7 * e.s, .26 * e.s, .5, .5, 0xffb637, .55 * f); }
+    for (const x of [-17, 16]) { Q.addPart(shadowTex, null, e.x + x * e.s, e.y - 17 * e.s, 0, .62 * e.s, .5 * e.s, .5, .5, 0xffc34a, .5 * f); Q.addPart(shadowTex, null, e.x + x * 1.25 * e.s, e.y + 7 * e.s, 0, .7 * e.s, .26 * e.s, .5, .5, 0xffb637, .28 * f); }
     for (let i = 0; i < 6; i++) { const a = ((reduced ? .3 : t * .16) + i / 6) % 1, w = windAt(e.x, e.y, t - a * 1.5); Q.addPart(shadowTex, null, e.x + (17.5 + a * a * 34 + w * a * 9 + Math.sin(a * 9 + i) * 2.5) * e.s, e.y - (68 + a * 52) * e.s, 0, (.12 + a * .36) * e.s, (.11 + a * .3) * e.s, .5, .5, 0x8f8a86, .5 * Math.sin(Math.PI * Math.min(1, a * 1.15 + .06))); }
   }
   function put(Q, e, t) {
     const b = BEND[e.k] || 0, w = b && !reduced ? windAt(e.x, e.y, t) * b + (e.lean || 0) : e.lean || 0, s = e.s / S * pop(e.born);
     let y = e.y; if (e.k === 'lily' && !reduced) y += Math.sin(t * 1.1 + e.x) * .7;
     M[0] = s * e.flip; M[1] = 0; M[2] = -w * s; M[3] = s * (1 - Math.abs(w) * .25); M[4] = e.x; M[5] = y;
-    Q.add(e.tex, M, .5, e.tex._foot, e.tint || 0xffffff, e.fade);
+    Q.add(e.tex, M, .5, e.tex._foot, e.char ? burnt(e.tint || 0xffffff, e.char) : e.tint || 0xffffff, e.fade);
     if (e.k === 'hut') hearth(Q, e, t);
   }
+  // Feuer an der Stelle (Ereignis blaze): die Pflanze verkohlt, bis die Zelle zu Asche wird
+  function scorch(x, y) {
+    const i0 = Math.floor(x / GRID), j0 = Math.floor(y / GRID);
+    for (let j = j0 - 1; j <= j0 + 1; j++) for (let i = i0 - 1; i <= i0 + 1; i++) { const e = map.get(j * cols + i); if (e && e.tall && Math.abs(e.x - x) < 12 && Math.abs(e.y - y) < 12) e.char = Math.min(1, (e.char || 0) + .12); }
+  }
+  const burnt = (c, k) => { const m = (v, b) => Math.round(v + (b - v) * k); return m(c >> 16, 0x5a) << 16 | m(c >> 8 & 255, 0x42) << 8 | m(c & 255, 0x3a); };
   return {
-    rebuild, cover, begin, put, get tall() { return tall; },
+    rebuild, scorch, cover, begin, put, get tall() { return tall; },
     flats(Q, t) { for (const e of flat) put(Q, e, t); },
     shadows(Q) { for (const e of tall) { const r = SHADOW[e.k]; if (r) Q.addPart(shadowTex, null, e.x + 3 * e.s, e.y - .5, 0, r * e.s / 31, r * .46 * e.s / 31, .5, .5, 0x1e3022, .30); } },
     debug: () => ({ tall: tall.length, flat: flat.length }),

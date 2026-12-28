@@ -15,6 +15,8 @@
 @font-face{font-family:'Nunito';font-style:normal;font-weight:600;font-display:swap;src:url(fonts/nunito-latin-ext-600-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
 @font-face{font-family:'Nunito';font-style:normal;font-weight:700;font-display:swap;src:url(fonts/nunito-latin-ext-700-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
 @font-face{font-family:'Nunito';font-style:normal;font-weight:800;font-display:swap;src:url(fonts/nunito-latin-ext-800-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+02BD-02C5,U+02C7-02CC,U+02CE-02D7,U+02DD-02FF,U+0304,U+0308,U+0329,U+1D00-1DBF,U+1E00-1E9F,U+1EF2-1EFF,U+2020,U+20A0-20AB,U+20AD-20C0,U+2113,U+2C60-2C7F,U+A720-A7FF}
+@font-face{font-family:'Patrick Hand';font-style:normal;font-weight:400 900;font-display:swap;src:url(fonts/patrick-hand-latin-400-normal.woff2) format('woff2');unicode-range:U+0000-00FF,U+0131,U+0152-0153,U+02BB-02BC,U+02C6,U+02DA,U+02DC,U+2000-206F,U+20AC,U+2122,U+2191,U+2193,U+2212,U+2215,U+FEFF,U+FFFD}
+@font-face{font-family:'Patrick Hand';font-style:normal;font-weight:400 900;font-display:swap;src:url(fonts/patrick-hand-latin-ext-400-normal.woff2) format('woff2');unicode-range:U+0100-02BA,U+1E00-1E9F,U+1EF2-1EFF,U+20A0-20AB,U+2113}
 /* Layout: full-bleed white battlefield; all UI floats as soft white pills along the edges */
 :root{
   --field:#ffffff;
@@ -115,6 +117,7 @@ button:focus-visible,input:focus-visible{outline:3px solid var(--selb);outline-o
 .grip{width:64px;height:14px;border:0;background:transparent;padding:0;display:grid;place-items:center;cursor:grab;touch-action:none;border-radius:8px}
 .grip::before{content:"";width:40px;height:5px;border-radius:9px;background:var(--line);transition:background .15s}
 .grip:hover::before,.grip:focus-visible::before,.palette.dragging .grip::before{background:var(--muted)}
+.hud,.ov{-webkit-user-select:none;user-select:none}.ov input,.ov textarea{user-select:text;-webkit-user-select:text}
 .palette.dragging .grip{cursor:grabbing}
 .griprow .mini{padding:0 7px;font-size:11px;line-height:14px;border-radius:7px}
 .bottom>.palette.free{position:absolute;grid-column:auto;grid-row:auto;z-index:2;width:720px;max-width:calc(100% - 16px)}
@@ -252,8 +255,9 @@ body.show-keys #bKeys{background:var(--sel);border-color:var(--selb)}
 @media (max-width:860px),(max-height:560px){.hud,.ov .card{zoom:.76}}
 @media (max-height:560px){.keys{display:none}.counts{max-height:24vh}.hud{gap:6px}}
 @media (max-height:460px){.hud,.ov .card{zoom:.66}.info{display:none}}
-@media (min-width:2400px) and (min-height:1300px){.hud,.ov .card{zoom:1.25}}
-@media (min-width:3200px) and (min-height:1800px){.hud,.ov .card{zoom:1.5}}
+@media (min-width:1700px) and (min-height:900px){.hud,.ov .card,.tcol{zoom:1.25}.ucard{zoom:1.1}}
+@media (min-width:2400px) and (min-height:1300px){.hud,.ov .card,.ucard,.tcol{zoom:1.6}}
+@media (min-width:3200px) and (min-height:1800px){.hud,.ov .card,.ucard,.tcol{zoom:2.2}}
 
 @media (max-width:820px){
   .bottom{grid-template-columns:minmax(0,1fr) minmax(0,1fr)}
@@ -471,6 +475,124 @@ body.show-keys #bKeys{background:var(--sel);border-color:var(--selb)}
 
 /* Wetter (25.11.) */
 #bWeather.on{background:var(--sel)}
+/* ==================== Overhaul 27.12.: Papier, Tinte, Klebeband ====================
+   Alle Leisten und Dialoge sind Zettel auf dem Schreibtisch: warmes Papier, Tuscherand mit ungleichen Ecken, harter
+   Schlagschatten. Handschrift (Patrick Hand) für Text, Luckiest Guy für Überschriften. Liegt bewusst am Ende und
+   überschreibt nur Farben, Ränder und Schatten; Aufbau und Verhalten stehen oben. */
+:root{--field:#8a6243;--ink:#2b2833;--muted:#6d6458;--line:#d3c7b0;--pill:#fffcf3;--soft:#f4ecdb;--sel:#ffe9a3;--selb:#e08a1e;--go:#ff6b35;--gold:#ffb800;
+  --f-ui:'Patrick Hand','Nunito',system-ui,-apple-system,'Segoe UI',Roboto,sans-serif;
+  --wob:17px 13px 19px 12px/13px 18px 12px 17px;--wob-s:11px 8px 12px 9px/9px 12px 8px 11px;
+  --drop:2px 4px 0 rgba(43,24,12,.30),0 10px 22px rgba(43,24,12,.18)}
+body{font-weight:400;font-synthesis:none;letter-spacing:.1px}
+.shadow{border:2px solid var(--ink);border-radius:var(--wob);box-shadow:var(--drop)}
+button:focus-visible,input:focus-visible{outline:3px solid #2f6fd6}
+/* Knöpfe: heben sich beim Zeigen vom Papier ab, drücken sich beim Klick hinein */
+.btn,.mini,.ch,.lv,.ub{border:2px solid var(--ink);background:#fffdf7;transition:transform .12s cubic-bezier(.3,1.6,.5,1),box-shadow .12s,background .12s}
+.btn{border-radius:var(--wob-s);box-shadow:1px 2px 0 rgba(43,24,12,.35);font-size:16px}
+.mini{border-width:1.5px;border-radius:var(--wob-s);font-size:14px}
+.btn:hover:not(:disabled),.mini:hover:not(:disabled){background:#fff3c9;transform:translate(-1px,-2px) rotate(-.6deg);box-shadow:2px 4px 0 rgba(43,24,12,.35)}
+.btn:active:not(:disabled),.mini:active:not(:disabled){transform:translate(1px,1px);box-shadow:0 0 0 rgba(43,24,12,.35)}
+.btn:disabled{opacity:.5}
+.go,.go.sm{border:2px solid var(--ink);border-radius:var(--wob-s);box-shadow:1px 4px 0 var(--ink);-webkit-text-stroke:0;transition:transform .12s cubic-bezier(.3,1.6,.5,1),box-shadow .12s,filter .12s}
+.go:hover:not(:disabled){filter:brightness(1.06) saturate(1.05);transform:translate(-1px,-2px) rotate(-1deg);box-shadow:2px 6px 0 var(--ink)}
+.go:active:not(:disabled){transform:translate(1px,3px);box-shadow:0 1px 0 var(--ink)}
+.go.stop{background:#fffdf7;border:2px solid var(--ink);box-shadow:1px 2px 0 rgba(43,24,12,.35);font-size:16px}
+/* Modus-Reiter: der aktive ist mit Textmarker angestrichen */
+.seg{border-radius:var(--wob);padding:3px;gap:1px}
+.seg button{font-size:17px;color:var(--ink);padding:5px 15px;border-radius:12px;position:relative;z-index:0;transition:color .12s}
+.seg button::before,.tabs button::before{content:"";position:absolute;inset:4px 5px 3px;z-index:-1;border-radius:46% 54% 50% 50%/62% 48% 52% 38%;background:#ffd23f;transform:rotate(-1.4deg) scaleX(0);transform-origin:left;transition:transform .2s cubic-bezier(.3,.8,.4,1)}
+.seg button.on{background:transparent;color:var(--ink)}
+.seg button.on::before,.tabs button.on::before{transform:rotate(-1.4deg) scaleX(1)}
+.seg button:hover:not(.on)::before,.tabs button:hover:not(.on):not(:disabled)::before{transform:rotate(-1.4deg) scaleX(1);background:#f3e6c0}
+.tabs button{position:relative;z-index:0;font-size:16.5px;color:var(--ink);padding:4px 11px}
+.tabs button.on{background:transparent}
+.listtabs button.on{background:transparent;box-shadow:none}
+.ib{font-size:15px}.ib.txt{font-size:16px}
+.icons>.ib,.icons>.morew>.ib,.volw>.ib{border-radius:52% 48% 50% 50%/50% 52% 48% 50%}
+.icons>.ib.txt{border-radius:var(--wob)}
+.ib:hover{background:#fff3c9}.ctl{border-radius:var(--wob)}
+.mi{font-size:16px}.mi:hover,.mi:focus-visible{background:#fff3c9}
+.logo{cursor:pointer;pointer-events:auto;transition:transform .15s}.logo:hover{transform:rotate(-2deg) scale(1.04)}
+/* Malleiste: Streifen Papier, mit Kreppband festgeklebt */
+.palette{padding:16px 10px 9px}
+.palette::before,.palette::after,.card.tape::before{content:"";position:absolute;width:74px;height:21px;top:-11px;background:rgba(233,84,62,.86);
+  clip-path:polygon(0 12%,3% 0,6% 14%,9% 2%,97% 0,100% 16%,97% 34%,100% 52%,97% 70%,100% 88%,97% 100%,4% 98%,0 84%,3% 66%,0 48%,3% 30%);pointer-events:none}
+.palette::before{left:26px;transform:rotate(-3.5deg)}.palette::after{right:26px;transform:rotate(3deg)}
+.info{font-size:15px;color:var(--muted);min-height:20px}.info b{font-size:16.5px}
+.ub{width:60px;height:56px;border-radius:var(--wob-s);border-color:#b9ab91;border-width:1.5px}
+.ub img{width:44px;height:44px;transition:transform .15s cubic-bezier(.3,1.7,.5,1)}
+.ub small{font-size:13px;color:var(--ink);right:4px}
+.ub:hover{border-color:var(--ink);background:#fff3c9}.ub:hover img{transform:scale(1.12) rotate(-5deg)}
+.ub.on{border:2px solid var(--ink);background:#ffe28a;box-shadow:1px 3px 0 var(--ink)}.ub.on img{transform:scale(1.14)}
+.brush,.keys{font-size:14.5px}.keys{font-size:13px}
+input[type=range]{-webkit-appearance:none;appearance:none;background:transparent;height:20px;cursor:pointer}
+input[type=range]::-webkit-slider-runnable-track{height:5px;border-radius:6px;background:var(--ink);opacity:1}
+input[type=range]::-moz-range-track{height:5px;border-radius:6px;background:var(--ink)}
+input[type=range]::-webkit-slider-thumb{-webkit-appearance:none;width:18px;height:20px;margin-top:-8px;border-radius:52% 48% 50% 50%;background:var(--go);border:2px solid var(--ink);box-shadow:1px 2px 0 rgba(43,24,12,.3)}
+input[type=range]::-moz-range-thumb{width:15px;height:17px;border-radius:50%;background:var(--go);border:2px solid var(--ink)}
+.counts{font-size:15.5px}.counts .empty{font-size:14.5px}
+.counts .pw,.bbar,.ch .prog,.prog{background:#eadfca;border:1.5px solid var(--ink);border-radius:7px 5px 8px 6px}
+.counts .pw{height:7px;border-width:1.2px}
+.switch{font-size:16px}.switch .tr{background:#d8ccb5;border:2px solid var(--ink);box-sizing:border-box;width:38px;height:22px}.switch .tr::after{top:1px;border:1.5px solid var(--ink);box-sizing:border-box;box-shadow:none}
+.switch input:checked + .tr{background:#7ccf7a}
+.chip{border:2px solid var(--ink);box-shadow:none;transition:transform .12s}.chip.on{box-shadow:0 0 0 3px #ffd23f,0 0 0 5px var(--ink);transform:scale(1.02)}
+.misbar .mn{font-size:18px}.misbar .mh{font-size:14.5px;line-height:1.25}.budget{font-size:16px}
+.misbar{border-radius:var(--wob)}body.hud-fight .misbar{border-radius:var(--wob)}body.hud-fight .misbar .go.stop,body.hud-fight .misbar .btn{border-radius:var(--wob-s);font-size:15px}
+.pts{background:var(--soft);border:1.5px solid var(--line);font-size:16px}
+/* Dialoge: ein Blatt Karopapier mit Klebestreifen; dahinter wird der Schreibtisch dunkler */
+.ov{background:rgba(48,28,14,.52);backdrop-filter:none;-webkit-backdrop-filter:none}
+.ov:not([hidden]):not(#ovTitle){animation:ovin .18s ease-out both}
+.ov:not([hidden])>.card{animation:cardin .28s cubic-bezier(.25,1.35,.45,1) both}
+@keyframes ovin{from{opacity:0}to{opacity:1}}@keyframes cardin{from{transform:translateY(26px) rotate(-1.6deg) scale(.96)}to{transform:none}}
+.card{border-radius:var(--wob);background-color:#fffcf3;background-image:linear-gradient(rgba(122,150,190,.17) 1px,transparent 1px),linear-gradient(90deg,rgba(122,150,190,.17) 1px,transparent 1px);background-size:22px 22px;background-attachment:local;scrollbar-width:thin;scrollbar-color:#b9ab91 transparent}
+.card p,.stats,.bt,.bbatch{font-size:16.5px}.card p{color:#564e45}
+.stats li{border-bottom:1.5px dashed #cbbd9f}
+.stars{font-size:46px}.stars i{color:#e6dac1}
+.lv,.ch{border-radius:var(--wob-s)}.ch .ds,.lv .no,.ch .no{font-size:15px}.lv .nm{font-size:18px}.ch .cnt,.ch .tag{font-size:14.5px}.ch .tag{border-color:#b9ab91}
+.ch:hover:not(:disabled),.lv:hover:not(:disabled){background:#fff6d8;transform:translate(-1px,-3px) rotate(-.5deg);box-shadow:2px 5px 0 var(--ink)}
+.lv:nth-child(3n+2):hover:not(:disabled),.ch:nth-child(3n+2):hover:not(:disabled){transform:translate(1px,-3px) rotate(.6deg)}
+.ch.done{border-color:var(--ink);background:#fff8df}.ch.locked,.ch.soon,.lv:disabled{background:#efe6d4;border-color:#b9ab91}
+.uc{border-radius:var(--wob);box-shadow:var(--drop);background:#fffcf3;font-weight:400;font-size:15px;line-height:1.3}
+.uc-hd{border-radius:15px 11px 0 0}.uc-d{font-size:15.5px}.uc-st span,.uc.wide .uc-st span{font-size:14px}.uc.wide .uc-st b{font-size:19px}.uc-ab div{border-radius:9px}.uc-tags span{font-size:13px;border-color:#b9ab91}.uc-vs .u span,.uc-vs .l{font-size:14px}.ucard .uc::after{background:#fffcf3}
+.toast{background:#ffe28a;color:var(--ink);border:2px solid var(--ink);border-radius:var(--wob-s);box-shadow:var(--drop);font-size:17px;padding:8px 18px;animation:note .3s cubic-bezier(.25,1.5,.45,1) both}
+@keyframes note{from{transform:translateX(-50%) translateY(14px) rotate(2deg);opacity:0}to{transform:translateX(-50%) rotate(-.6deg);opacity:1}}
+.coach-b{font-size:17px;border-radius:var(--wob-s)}.coach-n{font-size:14px}
+.bt th{font-size:14px}.bt caption,.bbox h3{font-size:17px}.bbox{border-color:#cbbd9f;background:rgba(255,253,247,.8)}.medals span{font-size:15px;border-color:#b9ab91}.surv span{font-size:15.5px}
+.rhint{font-size:16.5px!important}.fmnote{font-size:16px}.replaybar{border-radius:var(--wob);font-size:16px}
+.edbar input[type=text],.edbar input[type=number],.edcats,.edbar .edb,.edbar .edpts{font-size:15px;font-weight:400}
+.hero .n,.lex h3{font-weight:400}
+/* Titelbild */
+#ovTitle{background:linear-gradient(90deg,rgba(43,24,12,.5) 0,rgba(43,24,12,.2) 26%,rgba(43,24,12,0) 42%);align-items:center;justify-content:flex-start;padding:0 0 0 clamp(24px,6vw,110px);z-index:9}
+body.title .hud,body.title #coach,body.title .banner,body.title .toast{visibility:hidden}
+.tcol{display:flex;flex-direction:column;gap:clamp(10px,2.4vh,26px);width:min(460px,86vw)}
+.tlogo{font-family:var(--f-logo);font-weight:400;font-size:clamp(50px,7.4vw,112px);line-height:.86;margin:0;color:#fff;letter-spacing:1px;transform:rotate(-4deg);white-space:nowrap;-webkit-text-stroke:.07em var(--ink);paint-order:stroke fill;filter:drop-shadow(.03em .06em 0 var(--ink)) drop-shadow(.05em .12em .12em rgba(30,14,4,.45))}
+.tlogo span{display:inline-block;animation:bob 3.4s ease-in-out infinite;animation-delay:calc(var(--i)*-.31s)}
+.tlogo .b{color:var(--go);margin-left:.35em}
+@keyframes bob{0%,100%{transform:translateY(0) rotate(-1.2deg)}50%{transform:translateY(-.045em) rotate(1.4deg)}}
+#titleMenu{display:flex;flex-direction:column;gap:clamp(6px,1.1vh,11px);align-items:flex-start}
+.tb{display:flex;align-items:center;gap:14px;text-align:left;width:min(350px,80vw);padding:7px 18px 7px 14px;background:#fffcf3;border:2px solid var(--ink);border-radius:var(--wob);box-shadow:var(--drop);transition:transform .16s cubic-bezier(.3,1.6,.5,1),background .12s,box-shadow .12s;animation:slip .42s cubic-bezier(.2,1.2,.4,1) both}
+.tb:nth-child(2){animation-delay:.05s}.tb:nth-child(3){animation-delay:.1s}.tb:nth-child(4){animation-delay:.15s}.tb:nth-child(5){animation-delay:.2s}.tb:nth-child(6){animation-delay:.25s}
+@keyframes slip{from{transform:translateX(-60px) rotate(-3deg);opacity:0}}
+.tb svg{width:26px;height:26px;flex:none;fill:none;stroke:var(--ink);stroke-width:2;stroke-linecap:round;stroke-linejoin:round}
+.tb span{display:flex;flex-direction:column;line-height:1.1;min-width:0}.tb b{font-family:var(--f-logo);font-weight:400;font-size:21px;letter-spacing:.6px}.tb small{font-size:15px;color:var(--muted);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.tb:nth-child(odd){transform:rotate(-.7deg)}.tb:nth-child(even){transform:rotate(.6deg)}
+.tb:hover,.tb:focus-visible{transform:translateX(12px) rotate(-1deg);background:#ffe28a;box-shadow:3px 7px 0 var(--ink);outline:none}.tb:active{transform:translateX(8px)}
+.tb.main{background:var(--go);color:#fff;width:min(390px,84vw);padding:12px 20px 12px 16px}.tb.main b{font-size:30px}.tb.main small{color:#fff;font-size:16.5px}.tb.main svg{stroke:#fff;fill:#fff;width:32px;height:32px}.tb.main:hover,.tb.main:focus-visible{background:#ff7d4c}
+.trow{display:flex;gap:8px;margin-top:6px}.trow .btn{font-size:15px;padding:4px 12px}
+/* Kapitelbilder, Kopfzeile mit Schließen, ruhige Überschriften (Kritikrunde 27.12.) */
+.ch .pics{display:flex;align-items:flex-end;justify-content:center;gap:2px;height:78px;margin:-2px -4px 6px;border-bottom:2px solid var(--ink);background:linear-gradient(#dff0f4 0 62%,#cfe3b4 62%);border-radius:8px 6px 0 0;overflow:hidden}
+.ch .pics img{width:25%;max-width:58px;height:auto;margin:0 -1px 4px}.ch .pics img:nth-child(n+3){transform:scaleX(-1)}
+.ch.locked .pics,.ch.soon .pics{background:#e3d8c2;border-color:#b9ab91}.ch.locked .pics img,.ch.soon .pics img{filter:brightness(0) opacity(.42)}
+#ovList .card.wide{max-width:1080px}#ovList .ch .nm{font-size:17px;overflow-wrap:anywhere}#ovList .chgrid{grid-template-columns:repeat(auto-fill,minmax(185px,1fr))}
+#ovList .btnrow{position:sticky;bottom:-22px;margin:0 -22px -22px;padding:10px 22px 14px;background:#fffcf3;border-top:2px dashed #cbbd9f;z-index:2}
+.card h2,.uc-nm{color:var(--ink);-webkit-text-stroke:0;text-shadow:none}.card h2.win{color:var(--go);-webkit-text-stroke:1.4px var(--ink);text-shadow:2px 3px 0 var(--ink)}
+.lex section{margin-top:14px}.lex h3{margin:14px 0 10px;font-size:23px}.fmnote{margin:0 0 14px!important}.lexgrid{align-items:stretch}
+.counts .row span:not(.pw){min-width:34px}.counts .pw{flex:0 0 64px;max-width:none}
+input[type=checkbox]:not(.switch input){appearance:none;-webkit-appearance:none;width:18px;height:18px;margin:0;border:2px solid var(--ink);border-radius:5px 4px 6px 4px;background:#fffdf7;vertical-align:-3px;cursor:pointer}
+input[type=checkbox]:not(.switch input):checked{background:#ffd23f url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 16 16'%3E%3Cpath d='M3 8.5l3.4 4L13.5 3' fill='none' stroke='%232a2a33' stroke-width='2.6' stroke-linecap='round'/%3E%3C/svg%3E") center/contain}
+@media (max-height:1100px){#ucard .uc-syn{display:none}}
+#cv{transition:opacity .35s}body.turn #cv{opacity:.0}
+@media (prefers-reduced-motion:reduce){.tlogo span,.tb,.ov:not([hidden])>.card,.toast{animation:none}.btn,.mini,.go,.tb,.ub img,.ch,.lv{transition:none}}
 </style>
 </head>
 <body>
@@ -492,6 +614,7 @@ body.show-keys #bKeys{background:var(--sel);border-color:var(--selb)}
           <span class="morepop shadow" id="morePop" role="menu" hidden>
             <button class="mi" id="bDice" role="menuitem" title="Zufallsschlacht"><svg viewBox="0 0 24 24"><rect x="4" y="4" width="16" height="16" rx="4"/><circle cx="9" cy="9" r="1.2" fill="currentColor"/><circle cx="15" cy="15" r="1.2" fill="currentColor"/><circle cx="15" cy="9" r="1.2" fill="currentColor"/><circle cx="9" cy="15" r="1.2" fill="currentColor"/></svg><span>Zufallsschlacht</span></button>
             <button class="mi" id="bWatch" role="menuitemcheckbox" title="Zuschauen: Zufallsschlachten laufen von allein nacheinander" aria-checked="false"><svg viewBox="0 0 24 24"><path d="M2 12s3.6-6.5 10-6.5S22 12 22 12s-3.6 6.5-10 6.5S2 12 2 12z"/><circle cx="12" cy="12" r="3"/></svg><span>Zuschauen</span></button><!-- Zuschau-Modus (25.11.) -->
+            <button class="mi" id="bCam" role="menuitemcheckbox" title="Kampfkamera: folgt dem Kampf, bis du selbst zoomst" aria-checked="true"><svg viewBox="0 0 24 24"><rect x="3" y="7" width="12" height="11" rx="2"/><path d="M15 11l6-3.5v10L15 14"/></svg><span>Kampfkamera</span></button><!-- Kampfkamera (27.12.) -->
             <button class="mi" id="bWeather" role="menuitem" title="Wetter: Klar"><svg viewBox="0 0 24 24"><path d="M7 18h10a4 4 0 0 0 .6-7.95A6 6 0 0 0 6.2 9.6 4.2 4.2 0 0 0 7 18z"/></svg><span id="bWeatherTxt">Wetter: Klar</span></button><!-- Wetter (25.11.) -->
             <button class="mi" id="bCode" role="menuitem" title="Code laden: geteilte Schlacht oder eigenes Level" aria-haspopup="dialog"><svg viewBox="0 0 24 24"><rect x="6" y="5" width="12" height="16" rx="2"/><path d="M9 5V3.5h6V5M9 11h6M9 15h4"/></svg><span>Code laden</span></button><!-- Teilen (Audit 18.11.) -->
           </span></span>
@@ -612,12 +735,10 @@ body.show-keys #bKeys{background:var(--sel);border-color:var(--selb)}
 
   <div class="replaybar shadow p" id="replayBar" hidden><b>Replay</b><span id="replayTxt">Zeitlupe</span><button class="mini" id="replaySkip">Überspringen (Esc)</button></div>
 
-  <div class="ov" id="ovWelcome" hidden>
-    <div class="card shadow welcome" role="dialog" aria-labelledby="welTitle">
-      <h2 id="welTitle">Willkommen!</h2>
-      <p data-i18n>In der <b>Kritzelschlacht</b> malst du deine Armee aufs Feld und schaust zu, wie sie kämpft. Eine kurze Übungsmission zeigt dir in einer Minute, wie es geht.</p>
-      <div class="btnrow"><button class="go" id="welTut">Tutorial spielen</button><button class="btn" id="welSkip">Erst mal rumkritzeln</button></div>
-    </div>
+  <!-- Titelbild (Overhaul 27.12.), ui/title.js -->
+  <div class="ov" id="ovTitle" hidden role="dialog" aria-labelledby="titleLogo">
+    <div class="tcol"><h1 class="tlogo" id="titleLogo" aria-label="Kritzelschlacht"><span style="--i:0">K</span><span style="--i:1">r</span><span style="--i:2">i</span><span style="--i:3">t</span><span style="--i:4">z</span><span style="--i:5">e</span><span style="--i:6">l</span><br><i class="b" style="font-style:normal"><span style="--i:7">s</span><span style="--i:8">c</span><span style="--i:9">h</span><span style="--i:10">l</span><span style="--i:11">a</span><span style="--i:12">c</span><span style="--i:13">h</span><span style="--i:14">t</span></i></h1>
+    <div id="titleMenu"></div></div>
   </div>
 
   <div class="ov" id="glLost" hidden>

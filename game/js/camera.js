@@ -4,10 +4,18 @@ const MAX_ZOOM_FACTOR = 4;
 
 export function createCamera(viewW, viewH, worldW, worldH) {
   const cam = { x: 0, y: 0, zoom: 1, fit: 1, viewW, viewH, worldW, worldH };
-  cam.fit = Math.min(viewW / worldW, viewH / worldH);
+  cam.fit = fitZoom(cam);
   cam.zoom = cam.fit;
   clampCamera(cam);
   return cam;
+}
+
+// Rand um die Welt in Welt-px, der in der ganzen Ansicht mit ins Bild soll (Schreibtisch, render/desk.js)
+function fitZoom(cam) { const m = cam.margin || NO_PAD; return Math.min(cam.viewW / (cam.worldW + m.l + m.r), cam.viewH / (cam.worldH + m.t + m.b)); }
+export function setMargin(cam, m) {
+  const k = cam.zoom / cam.fit; cam.margin = { ...NO_PAD, ...m };
+  cam.fit = fitZoom(cam); cam.zoom = cam.fit * k;
+  return clampCamera(cam);
 }
 
 export function screenToWorld(cam, sx, sy) {
@@ -26,7 +34,8 @@ function slack(spare, a, b) {
 }
 
 export function clampCamera(cam) {
-  const vw = cam.viewW / cam.zoom, vh = cam.viewH / cam.zoom, p = cam.pad || NO_PAD;
+  const vw = cam.viewW / cam.zoom, vh = cam.viewH / cam.zoom, q = cam.pad || NO_PAD, m = cam.margin || NO_PAD, z = cam.zoom;
+  const p = cam.margin ? { l: Math.max(q.l, m.l * z), r: Math.max(q.r, m.r * z), t: Math.max(q.t, m.t * z), b: Math.max(q.b, m.b * z) } : q;
   // Passt die Welt in die Ansicht, liegt sie im Platz zwischen den HUD-Leisten (cam.pad, sonst mittig);
   // gezoomt lässt sich der Rand bis hinter die HUD-Leisten hervorziehen.
   cam.x = vw >= cam.worldW ? -slack((vw - cam.worldW) * cam.zoom, p.l, p.r) / cam.zoom
@@ -61,7 +70,7 @@ export function resizeCamera(cam, viewW, viewH, worldW, worldH) {
   const ratio = cam.zoom / cam.fit;
   const cx = cam.x + cam.viewW / cam.zoom / 2, cy = cam.y + cam.viewH / cam.zoom / 2;
   cam.viewW = viewW; cam.viewH = viewH; cam.worldW = worldW; cam.worldH = worldH;
-  cam.fit = Math.min(viewW / worldW, viewH / worldH);
+  cam.fit = fitZoom(cam);
   cam.zoom = cam.fit * Math.min(MAX_ZOOM_FACTOR, Math.max(1, ratio));
   cam.x = cx - viewW / cam.zoom / 2;
   cam.y = cy - viewH / cam.zoom / 2;

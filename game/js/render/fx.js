@@ -86,6 +86,24 @@ function paintAtlas(c) {
   x = cx(F.bang); c.fillStyle = '#fff';
   c.beginPath(); c.moveTo(x - 7, cy - 28); c.lineTo(x + 7, cy - 28); c.lineTo(x + 4, cy + 10); c.lineTo(x - 4, cy + 10); c.closePath(); c.fill();
   c.beginPath(); c.arc(x, cy + 22, 6, 0, TAU); c.fill();
+  // flame: drei Flammenzungen mit Tuscherand, außen rot, innen gelb (eigene Farben, tint weiß)
+  c.lineJoin = 'round';
+  const tongue = (x0, y0, k, m, tip, fill, lw) => {
+    c.beginPath(); c.moveTo(x0, y0 + 24 * k);
+    c.bezierCurveTo(x0 - 24 * k, y0 + 24 * k, x0 - 21 * k, y0 + 2 * k, x0 - 12 * k * m, y0 - 7 * k);
+    c.quadraticCurveTo(x0 - 9 * k * m, y0 + 1 * k, x0 - 5 * k * m, y0 + 1 * k); c.quadraticCurveTo(x0 - 5 * k * m, y0 - 15 * k, x0 + tip * k, y0 - 27 * k);
+    c.quadraticCurveTo(x0 + 5 * k * m, y0 - 11 * k, x0 + 11 * k * m, y0 - 5 * k); c.quadraticCurveTo(x0 + 14 * k * m, y0 - 8 * k, x0 + 14 * k * m, y0 - 13 * k);
+    c.bezierCurveTo(x0 + 24 * k, y0 + 4 * k, x0 + 21 * k, y0 + 24 * k, x0, y0 + 24 * k); c.closePath();
+    c.fillStyle = fill; c.fill(); if (lw) { c.lineWidth = lw; c.strokeStyle = '#6b2016'; c.stroke(); }
+  };
+  [[1, 5], [-1, -5], [1, -1]].forEach(([m, tip], i) => { x = cx(F.flame + i); tongue(x, cy + 3, 1, m, tip, '#ee5a2a', 3.4); tongue(x, cy + 10, .68, m, tip * .7, '#ff9d2e', 0); tongue(x + m, cy + 16, .4, -m, tip * .4, '#ffe57a', 0); });
+  // cloud: zwei Rauchwolken aus Bögen mit Tuscherand und Kringel, per tint gefärbt
+  [[0, 1], [.5, -1]].forEach(([ph, m], i) => {
+    x = cx(F.cloud + i); const n = 7, pt = k => { const a = ph + k / n * TAU, r = 21 * (1 + .1 * Math.sin(k * 2.6 + i * 2)); return [x + Math.cos(a) * r, cy + Math.sin(a) * r * .86]; };
+    c.beginPath(); c.moveTo(...pt(0)); for (let k = 1; k <= n; k++) { const a = ph + (k - .5) / n * TAU; c.quadraticCurveTo(x + Math.cos(a) * 34, cy + Math.sin(a) * 30, ...pt(k)); } c.closePath();
+    c.fillStyle = '#fff'; c.fill(); c.lineWidth = 2.6; c.strokeStyle = '#6d6a74'; c.stroke();
+    c.lineWidth = 2; c.strokeStyle = 'rgba(109,106,116,.7)'; c.beginPath(); c.arc(x - 5 * m, cy + 3, 7, m > 0 ? 2.6 : -.6, m > 0 ? 6.6 : 3.4); c.stroke();
+  });
 }
 
 export function createFx(renderer) {
@@ -95,7 +113,7 @@ export function createFx(renderer) {
   const acv = document.createElement('canvas');
   acv.width = STRIDE * N_FRAMES; acv.height = STRIDE;
   paintAtlas(acv.getContext('2d'));
-  const base = new PIXI.BaseTexture(acv, { mipmap: PIXI.MIPMAP_MODES.OFF });
+  const base = new PIXI.BaseTexture(acv, { mipmap: PIXI.MIPMAP_MODES.ON });
   const tex = FRAME_R.map((_, i) => new PIXI.Texture(base, new PIXI.Rectangle(i * STRIDE + 2, 2, CELL, CELL)));
 
   // Je Ebene eine QuadBatch (gezeichnet werden nur die belegten Vierecke, in Entstehungsreihenfolge)
@@ -173,20 +191,17 @@ export function createFx(renderer) {
     c.globalAlpha = 1;
     decalDirty = true; decalCount++; curN++;
   }
-  // Krater (nur optisch, Spez. #12): dunkler, leicht unrunder Ring mit Deckkraft 0.1
+  // Brandspur (nur optisch, Spez. #12): Ruß als Büschel kurzer Kohlestriche vom Einschlag nach außen
   function crater(x, y, R) {
     if (!res || !(R > 0)) return;
     const c = dctx; c.setTransform(res, 0, 0, res, 0, 0);
-    c.globalAlpha = .1; c.strokeStyle = O; c.lineWidth = Math.max(2, R * .2); c.lineJoin = 'round';
-    const rx = R * .62, ry = R * .42, ph = Math.random() * TAU;
-    c.beginPath();
-    for (let i = 0; i <= 12; i++) {
-      const a = i / 12 * TAU, k = 1 + .08 * Math.sin(a * 3 + ph);
-      const px = x + Math.cos(a) * rx * k, py = y + Math.sin(a) * ry * k;
-      if (i) c.lineTo(px, py); else c.moveTo(px, py);
+    c.lineCap = 'round'; c.strokeStyle = O;
+    const n = Math.min(26, 10 + R / 4 | 0);
+    for (let i = 0; i < n; i++) {
+      const a = i / n * TAU + rnd(-.15, .15), r0 = R * rnd(.12, .3), r1 = R * rnd(.42, .8), dx = Math.cos(a), dy = Math.sin(a) * .66;
+      c.globalAlpha = rnd(.10, .24); c.lineWidth = rnd(1, 2.4); c.beginPath(); c.moveTo(x + dx * r0, y + dy * r0); c.lineTo(x + dx * r1, y + dy * r1); c.stroke();
     }
-    c.closePath(); c.stroke();
-    c.globalAlpha = 1;
+    c.globalAlpha = 1; c.lineCap = 'butt';
     decalDirty = true; decalCount++; curN++;
   }
 

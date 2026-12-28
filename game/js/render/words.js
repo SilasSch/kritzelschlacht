@@ -3,7 +3,7 @@
 // Je Wort: kurzes Aufploppen (Skala POP), dann Ausblenden über LIFE s, leichte Neigung. Gedrosselt: höchstens ein Wort
 // je GAP s (Echtzeit) und höchstens N gleichzeitig; ein neues Wort nahe (NEAR px) einem lebenden ersetzt keins.
 import { tr } from '../i18n.js';   // Sprache (18.11.): wordFor bleibt deutsch (Tests), übersetzt wird beim Zeichnen
-export const WORDS = { N: 5, LIFE: .75, POP: .12, GAP: .3, NEAR: 60, RISE: 18 };
+export const WORDS = { N: 5, LIFE: .95, POP: .12, GAP: .3, NEAR: 130, RISE: 18 };
 // Ereignis → [Wort, Farbe] oder null
 export function wordFor(e) {
   switch (e.type) {

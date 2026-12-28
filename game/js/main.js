@@ -5,13 +5,15 @@ import { chapterProgress } from './campaign/index.js';
 import { CHAPTERS, levelInfo, nextLevel, unitAllowed, terrainAllowed, catAllowed, levelUnlocked, chapterUnlocked } from './campaign/index.js';
 import { createWorld, spawn, rebuildHash, clearBattle, touchTerrain, cellIndex } from './world.js';
 import { step, buildMission, missionResult, sandboxWinner, battleWinner, armyPoints, placeRect } from './sim.js';
-import { createCamera, resizeCamera, setPadding, WORLD_W, WORLD_H } from './camera.js';
+import { createCamera, resizeCamera, setPadding, setMargin, WORLD_W, WORLD_H } from './camera.js';
 import { bindInput } from './input.js';
 import { createStroke, stamp, paintTerrain, undo as undoStroke, strokeEmpty, zoneX, PLAYER, BY_HALF } from './paint.js';
 import { createStats } from './stats.js';
 import { snapshotBattle, restoreBattle, mirrorBattle, createBatch, resetFight } from './battle.js';
 import { createRenderer } from './render/renderer.js';
+import { DESK } from './render/desk.js';
 import { createAudio, DEFAULT_VOLUME } from './audio.js';
+import { createAmbience } from './ambience.js';
 import { createMusic, DEFAULT_MUSIC } from './music.js';   // Hintergrundmusik (25.12.)
 import { hurt, blast } from './combat.js';
 import { createUI } from './ui.js';
@@ -40,6 +42,8 @@ import { createDuelUI } from './ui/duel.js';                   // Code-Duell (18
 import { createHillUI } from './ui/hill.js';                   // König des Hügels (25.11.)
 import { applyMap } from './rules.js';
 import { quickPlan, placeQuick, freeSpot, QUICK_DEFAULT } from './quick.js';   // Schnelle Schlacht (25.11.)
+import { createBattleCam } from './battlecam.js';   // Kampfkamera (Overhaul 27.12.)
+import { createTitle, titleScene } from './ui/title.js';   // Titelbild (Overhaul 27.12.)
 import { armyCenter, introCam, armySummary } from './intro.js';     // Gegner vorstellen (25.11.)
 import { clampCamera } from './camera.js';
 import { makeTemplate, applyTemplate, TEMPLATE_MAX } from './templates.js';   // Armee-Vorlagen (25.11.)
@@ -81,6 +85,7 @@ const viewport = () => ({ vw: Math.max(280, host.clientWidth || innerWidth), vh:
 let { vw, vh } = viewport();
 const world = createWorld(WORLD_W, WORLD_H, (Math.random() * 2 ** 31) | 0);
 const cam = createCamera(vw, vh, world.W, world.H);
+setMargin(cam, DESK);   // Schreibtischrand rund ums Blatt (Overhaul 27.12.)
 const renderer = createRenderer(host);
 renderer.resize(vw, vh);
 const audio = createAudio();
@@ -90,7 +95,9 @@ audio.bindUI(document);
 const music = createMusic();
 music.setVolume(typeof save.music === 'number' ? save.music : DEFAULT_MUSIC);
 music.setOn(!save.muted);
-audio.onReady = (ctx, out, busy) => music.attach(ctx, out, busy);
+const ambience = createAmbience();   // Wind, Vögel, Wasser, Feuer (Overhaul 27.12.)
+ambience.setOn(!save.muted);
+audio.onReady = (ctx, out, busy) => { music.attach(ctx, out, busy); ambience.attach(ctx, out); };
 
 const pointer = { x: -999, y: -999, inside: false, erasing: false };
 let stroke = null, undoStack = [], sandSave = null, snap = null, battleKeep = null;
@@ -136,7 +143,7 @@ const game = {
   // Nicht malbare Typen (paint: false, der Ghul) sind nie die Auswahl, auch nicht über das Lexikon (Vorgabe 3)
   select(k) { if (UNITS[k] && UNITS[k].paint === false) return; game.sel = k; ui.renderUnits(); },
   setBrush(v) { game.brush = clamp(Math.round(v), 10, 150); ui.syncBrush(); },
-  setTeam(k) { game.curTeam = k; ui.buildChips(); },
+  setTeam(k) { game.curTeam = k; ui.buildChips(); ui.renderUnits(); },
   setTeamMode(on) {
     if (game.mission || game.battle || game.editor) { ui.updateMode(); return; }
     world.teamMode = !!on; world.contested = false;
@@ -150,17 +157,17 @@ const game = {
   },
   cycleSpeed() { game.speed = game.speed === 1 ? 2 : game.speed === 2 ? 4 : 1; ui.updateControls(); },
   toggleSlow() { game.slow = !game.slow; ui.updateControls(); },
-  toggleMute() { audio.init(); save.muted = !save.muted; audio.muted = save.muted; music.setOn(!save.muted); persist(); ui.updateControls(); },
+  toggleMute() { audio.init(); save.muted = !save.muted; audio.muted = save.muted; music.setOn(!save.muted); ambience.setOn(!save.muted); persist(); ui.updateControls(); },
   // Lautstärke 0..1 (Regler am Ton-Knopf); ein Regler über 0 hebt die Stummschaltung auf
   setVolume(v) {
     audio.init(); audio.setVolume(v); save.volume = audio.volume;
-    if (save.muted && v > 0) { save.muted = false; audio.muted = false; music.setOn(true); ui.updateControls(); }
+    if (save.muted && v > 0) { save.muted = false; audio.muted = false; music.setOn(true); ambience.setOn(true); ui.updateControls(); }
     persist();
   },
   // Musik 0..1 (zweiter Regler am Ton-Knopf), 0 = ohne Musik
   setMusic(v) {
     audio.init(); music.setVolume(v); save.music = music.volume;
-    if (save.muted && v > 0) { save.muted = false; audio.muted = false; music.setOn(true); ui.updateControls(); }
+    if (save.muted && v > 0) { save.muted = false; audio.muted = false; music.setOn(true); ambience.setOn(true); ui.updateControls(); }
     persist();
   },
 
@@ -185,6 +192,8 @@ const game = {
     if (game.watch) game.toggleWatch(false);
     clearWorld(); ui.updateCounts();
   },
+  // Kampfkamera an/aus (Mehr-Menü)
+  toggleCam() { save.cam = save.cam === false; persist(); ui.updateControls(); ui.toast(save.cam === false ? tr('Kampfkamera aus: das ganze Feld bleibt im Bild.') : tr('Kampfkamera an: sie folgt dem Kampf, bis du selbst zoomst.')); },
   dice() { if (game.mission || game.battle || game.editor) return; audio.init(); randomBattle(); ui.closeBanner(); ui.updateCounts(); },
   // Zuschau-Modus (25.11.): im Sandkasten folgt nach jedem Sieg (oder nach WATCH_MAX s) die nächste Zufallsschlacht.
   // Malen, Leeren oder ein anderer Modus beenden ihn.
@@ -260,15 +269,8 @@ function saveSandbox() {
   };
 }
 
-function enterSandbox() {
-  stopIntro();
-  endReplay(true);
-  coach.stop();
-  ui.hideOverlays();
-  if (!game.mission && !game.battle && !game.editor) return;
-  leaveBattle(); leaveEditor();
-  game.mission = null; snap = null; game.paused = false;
-  clearWorld();
+// Gesicherten Sandkasten (oder die Demo-Szene) in die leere Welt stellen
+function restoreSandbox() {
   if (sandSave) {
     const s = sandSave, mw = Math.min(s.GW, world.GW), mh = Math.min(s.GH, world.GH);
     world.teamMode = s.teamMode;
@@ -280,6 +282,18 @@ function enterSandbox() {
     for (const u of s.units) { const n = spawn(world, u.type, clamp(u.x, 6, world.W - 6), clamp(u.y, 6, world.H - 6), u.team); n.hp = n.growT > 0 ? Math.min(u.hp, n.T.hp) : u.hp; n.reborn = u.reborn; if (u.shape) applyShape(n, u.shape, false); }
     markAll(); rebuildHash(world);
   } else { world.teamMode = false; seedDemo(); }
+}
+
+function enterSandbox() {
+  stopIntro();
+  endReplay(true);
+  coach.stop();
+  ui.hideOverlays();
+  if (!game.mission && !game.battle && !game.editor) return;
+  leaveBattle(); leaveEditor();
+  game.mission = null; snap = null; game.paused = false;
+  clearWorld();
+  restoreSandbox();
   ui.closeBanner(); ui.refresh();
 }
 
@@ -296,6 +310,7 @@ function loadMission(x, custom = null) {
 }
 // Ein Level direkt (auch ohne Kapitel: Tutorial, Tageschallenge, eigene Level). opts: { chapter, idx, kind, custom }
 function loadLevelDef(def, opts = {}) {
+  world.doodle = [...String(def.id || 'x')].reduce((a, c) => (a * 31 + c.charCodeAt(0)) % 97, 7);   // Kritzeleien am Rand je Level anders (flora.js)
   if (game.watch) game.toggleWatch(false);
   endReplay(true);
   if (opts.kind !== 'tutorial') coach.stop();
@@ -1125,6 +1140,32 @@ const hill = createHillUI({ game, world, ui, audio, onlineFight, clearWorld, und
 const team = createTeamUI({ game, world, ui, audio, onlineFight, clearWorld, undoStack, markAll });
 { const kb = actions.keysBlocked; actions.keysBlocked = () => kb() || team.covered(); }
 
+/* ---------- Titelbild und Kampfkamera (Overhaul 27.12.) ---------- */
+let titleN = Math.random() * 4 | 0, titleT = 0;
+const TITLE_MAX = 40;
+function titleStage() { clearWorld(); world.doodle = 3; titleScene(world, titleN++); titleT = 0; markAll(); rebuildHash(world); }
+const title = createTitle({ game, save, audio, actions: {
+  nextLevel() { for (const c of CHAPTERS) for (const l of c.levels) if (!save.stars[l.id] && game.unlocked(l.id)) return l; return null; },
+  tutorial: () => game.startTutorial(), mission: id => loadMission(id), campaign: () => { enterSandbox(); ui.openChapters(); }, battle: () => enterBattle(),
+  daily: () => game.playDaily(), sandbox: () => { if (!save.tutorial) game.skipTutorial(); enterSandbox(); }, lexicon: () => ui.openLexicon(),
+  mute: () => { game.toggleMute(); return save.muted; }, lang: () => document.getElementById('bLang').click(),
+  canOpen: () => !(game.battle && game.battle.hot) && !game.replayState && !(game.mission && game.mission.phase === 'battle'),
+  stage(on) {
+    if (on) { if (game.watch) game.toggleWatch(false); enterSandbox(); saveSandbox(); game.title = true; game.paused = false; game.speed = 1; game.slow = false; titleStage(); }
+    else { game.title = false; world.props = null; world.doodle = 0; clearWorld(); cam.zoom = cam.fit; clampCamera(cam); restoreSandbox(); ui.refresh(); }
+  },
+} });
+game.showTitle = () => title.show();
+{ const kb = actions.keysBlocked; actions.keysBlocked = () => kb() || title.open; }
+// langsame Fahrt über die Bühne
+function titleCam(t) {
+  const k = .5 - .5 * Math.cos(t * .09);   // vom ganzen Block auf dem Tisch langsam an die Schlacht heran und zurück
+  cam.zoom = cam.fit * (1 + .22 * k); const vw = cam.viewW / cam.zoom, vh = cam.viewH / cam.zoom;
+  cam.x = world.W * .60 - vw * .64; cam.y = world.H * .53 - vh * .5; clampCamera(cam);
+}
+const bcam = createBattleCam(cam);
+actions.userCam = () => bcam.release();
+
 /* ---------- Schleife ---------- */
 function drainEvents() {
   const ev = world.events;
@@ -1161,7 +1202,10 @@ function simStep() {
     }
   } else {
     const f = sandboxWinner(world);
-    if (f) ui.banner(world.teamMode ? tr('Team {t} gewinnt!', { t: tr(TEAMS[f].n) }) : tr('{u} gewinnen!', { u: unitPlural(f) }));
+    if (game.title) {   // Titelbild: kurz nach dem Sieg (oder nach TITLE_MAX s) umblättern
+      titleT += STEP; if (f && titleT < TITLE_MAX) titleT = Math.max(titleT, TITLE_MAX - 3);
+      if (titleT > TITLE_MAX && !document.body.classList.contains('turn')) { document.body.classList.add('turn'); setTimeout(() => { if (game.title) titleStage(); document.body.classList.remove('turn'); }, 380); }
+    } else if (f) ui.banner(world.teamMode ? tr('Team {t} gewinnt!', { t: tr(TEAMS[f].n) }) : tr('{u} gewinnen!', { u: unitPlural(f) }));
     if (game.watch) { watchAge += STEP; if ((f || watchAge > WATCH_MAX) && watchT < 0) watchT = WATCH_GAP; }
   }
 }
@@ -1230,6 +1274,10 @@ function frame(now) {
     ranges: m && m.phase === 'plan' ? enemyRanges(game.showRanges) : null,
   });
   if (intro) { intro.t += realDt; if (!introCam(cam, intro.target, intro.t)) intro = null; }   // Gegner vorstellen
+  const fighting = !!((m && m.phase !== 'plan') || (bt && bt.phase !== 'plan' && !bt.batch) || game.watch);
+  ambience.update(world, cam, { fight: fighting, paused: game.paused });
+  bcam.frame(world.units, fighting, save.cam !== false && !reducedMotion() && !intro && !game.title, realDt);
+  if (game.title) titleCam(now / 1000);
   if (!(m && m.phase !== 'plan') && !(bt && bt.phase !== 'plan')) applyWeather();   // Wetter: nur in der Planung umstellen
   tplUI.sync();      // Armee-Vorlagen: Knöpfe nur in der Planung
   palFold?.sync(game);   // Malleiste: im Kampf und beim Malen weggeklappt (ui/palfold.js)
@@ -1245,6 +1293,7 @@ function frame(now) {
   // Bildabstand rawMs: sonst bliebe ein auf 30 Hz begrenzter Browser auf Stufe 1 (über 16 ms: Rauch aus,
   // Partikel ×0,5; fx.debug().lod)
   renderer.fx.autoLod(performance.now() - w0, rawMs);
+  if (!bench.n && !document.hidden) renderer.autoQuality(rawMs, performance.now() - w0);
   bench.frame(rawMs, simMs, performance.now() - w0 - simMs, n, realDt);
   if (fpsBox) {
     fpsN++; fpsT += realDt;
@@ -1316,8 +1365,8 @@ if (new URLSearchParams(location.search).has('debug')) {
 }
 seedDemo();
 if (bench.n) bench.start();
-// Erster Start (Audit 18.11.): Willkommen mit Tutorial, solange es weder gespielt noch übersprungen wurde
-else if (!save.tutorial && !params.has('debug')) ui.showWelcome();
+// Start: Titelbild (Overhaul 27.12.); beim ersten Mal führt sein großer Knopf ins Tutorial
+else if (!params.has('debug') && !params.has('nettest') || params.has('title')) title.show();
 ui.refresh();
 bindInput(renderer.canvas, cam, actions);
 for (const ev of ['pointerdown', 'wheel']) renderer.canvas.addEventListener(ev, stopIntro, { capture: true, passive: true });

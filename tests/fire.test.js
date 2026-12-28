@@ -298,7 +298,7 @@ test('Brennende Einheiten: Flammen auf dem Körper und ein Rauchfaden, solange b
   ignite(w, k, 0, null); ignite(w, b, 1, null);
   for (let i = 0; i < 60; i++) core.update(DT, w);
   const k1 = kinds(core);
-  assert.ok(k1.flame >= 8, `flame ${k1.flame}`);
+  assert.ok(k1.flame > 3, `flame ${k1.flame}`);   // seit 27.12. wenige große gezeichnete Flammen statt vieler Punkte
   assert.ok(k1.wisp >= 2, `wisp ${k1.wisp}`);
   assert.equal(core.stats().burning, 2);
   const o = {};

@@ -19,6 +19,10 @@ import { createFx } from './fx.js';
 import { TRACER } from './fxcore.js';   // Schüsse-Overhaul: Leuchtspur der Kugeln je Schütze
 import { createWords } from './words.js';
 import { createSnow } from './snow.js';
+import { createQuality, CACHE_EVERY } from './quality.js';
+import { createGround, noiseTexture } from './ground.js';   // Karopapier und Aquarell-Gelände (Overhaul 27.12.)
+import { createFlora } from './flora.js';
+import { createDesk } from './desk.js';
 import { createWeather } from './weather.js';   // Regen als Kritzel-Striche (25.11.)
 import { createFog } from './fog.js';   // Nebelbänke (25.12.)
 import { tr } from '../i18n.js';
@@ -65,7 +69,7 @@ export function createRenderer(canvasHost) {
   if (!view) { view = document.createElement('canvas'); canvasHost.prepend(view); }
   const app = new PIXI.Application({
     view, width: Math.max(1, canvasHost.clientWidth), height: Math.max(1, canvasHost.clientHeight),
-    background: 0xffffff, antialias: true, resolution: dpr, autoDensity: true, autoStart: false,
+    background: 0x8a6243, antialias: true, resolution: dpr, autoDensity: true, autoStart: false,
   });
   app.ticker.stop();
 
@@ -73,164 +77,57 @@ export function createRenderer(canvasHost) {
   app.stage.addChild(scene);
   const L = {};
   for (const n of LAYERS) { L[n] = new PIXI.Container(); L[n].name = n; scene.addChild(L[n]); }
-  // Spielfeld als weißes Blatt: passt die Welt nicht genau in die Ansicht (32:9, Hochformat; camera.worldSizeFor),
-  // bleibt rundherum ein grauer Rand, damit man sieht, wo gemalt werden kann
-  const paper = new PIXI.Graphics();
-  scene.addChildAt(paper, 0); paper.visible = false;
-  let paperW = 0, paperH = 0, edge = false;
-  const EDGE_BG = 0xeceef4, PAPER_LINE = 0xd9dce6;
   const fx = createFx({ layers: L, app });   // Effekte: Decals, Bodenlicht, Partikel, Wackeln
   const weather = createWeather({ app, scene, layer: L.decals });   // Regen: Spritzer am Boden, Striche über dem Bild
   const snow = createSnow({ app });   // Winterkarte: Flocken über dem Bild
   const fog = createFog({ scene, before: L.overlay });   // Nebel: über den Einheiten, unter Pinsel und Beschriftung
 
-  /* ---------- Gelände (Offscreen-Canvas, Code aus drawTerrain) ---------- */
+  /* ---------- Gelände (Shader, ground.js) ---------- */
   const zoneG = new PIXI.Graphics();
-  const zoneText = new PIXI.Text(tr('deine Seite'), { fontFamily: 'Nunito, system-ui, sans-serif', fontWeight: '800', fontSize: 15, fill: 0x4d82f0 });
+  const zoneText = new PIXI.Text(tr('deine Seite'), { fontFamily: "'Patrick Hand', Nunito, system-ui, sans-serif", fontSize: 19, fill: 0x4d82f0 });
   zoneText.alpha = .8; zoneText.anchor.set(1, .75); zoneText.resolution = 3;
   // Schlacht-Modus (Spez. #45): Mittellinie mit den Seiten Blau (links) und Rot (rechts)
-  const sideStyle = c => ({ fontFamily: 'Nunito, system-ui, sans-serif', fontWeight: '800', fontSize: 15, fill: c });
+  const sideStyle = c => ({ fontFamily: "'Patrick Hand', Nunito, system-ui, sans-serif", fontSize: 19, fill: c });
   const sideB = new PIXI.Text(tr('Blau'), sideStyle(0x3f7cff)), sideR = new PIXI.Text(tr('Rot'), sideStyle(0xff4d4d));
   sideB.alpha = sideR.alpha = .85; sideB.anchor.set(1, .75); sideR.anchor.set(0, .75); sideB.resolution = sideR.resolution = 3;
-  const tcv = document.createElement('canvas'), tctx = tcv.getContext('2d');
-  let terrTex = null;
-  const terrSprite = new PIXI.Sprite();
-  L.terrain.addChild(terrSprite, zoneG, zoneText);   // Malgrenze und Reichweiten liegen über Gelände und Wasser
-
-  /* ---------- Wasser (Nachtrag 7, #48) ----------
-     Wellen und Schaumrand als eine Fläche über dem Gelände (ein Draw-Call, nur wenn die Karte Wasser hat): ein
-     Fragment-Shader liest eine Wassermaske mit einem Texel je Zelle (R = 255 für Wasser), linear gefiltert, also mit
-     weichem Übergang an der Küste. Innen (Maske > .55) ziehen zwei gekreuzte, verbogene Sinuszüge langsam (etwa 14 px/s):
-     helle, in Stücke gebrochene Kammlinien und zart dunklere Täler. Am Rand (Maske .08–.5, auf dem hellen Ufersaum des
-     Geländes) liegt weißer Schaum, dessen Helligkeit als langsame Welle die Küste entlangläuft (kein Gesamtflackern),
-     innen davon eine feine dunkle Linie (Sticker-Akzent #2a2a33). Die Maske folgt den Gelände-Änderungen (drawTerrain)
-     und wird mit dem Gelände hochgeladen. Kein Filter, keine Maske im Szenengraph. */
-  const WATER_VERT = `precision highp float;
-attribute vec2 aVertexPosition;
-uniform mat3 projectionMatrix;
-uniform mat3 translationMatrix;
-varying vec2 vP;
-void main() { vP = aVertexPosition; gl_Position = vec4((projectionMatrix * translationMatrix * vec3(aVertexPosition, 1.0)).xy, 0.0, 1.0); }`;
-  const WATER_FRAG = `#ifdef GL_FRAGMENT_PRECISION_HIGH
-precision highp float;
-#else
-precision mediump float;
-#endif
-varying vec2 vP;
-uniform sampler2D uMask;
-uniform vec2 uGrid;
-uniform float uTime;
-void main() {
-  float m = texture2D(uMask, vP / uGrid).r;
-  if (m < .04) discard;
-  float t = uTime;
-  vec2 p = vP;
-  float w1 = sin(p.x * .085 + p.y * .03 - t * 1.2 + sin(p.y * .045 + t * .45) * 1.8);
-  float w2 = sin(p.x * .035 - p.y * .07 - t * .9 + sin(p.x * .03 - t * .3) * 1.5);
-  float w = w1 * .6 + w2 * .4;
-  float brk = smoothstep(-.3, .45, sin(p.x * .021 + p.y * .017 + t * .15) + .45 * sin(p.y * .05 - p.x * .013));
-  float crest = smoothstep(.62, .69, w) * (1. - smoothstep(.75, .84, w)) * brk;
-  float trough = smoothstep(-.6, -.92, w1);
-  float inside = smoothstep(.55, .9, m);
-  float band = smoothstep(.08, .22, m) * (1. - smoothstep(.36, .52, m));
-  float pulse = .6 + .4 * sin(t * 1.5 - (p.x + p.y) * .022);
-  float line = smoothstep(.5, .56, m) * (1. - smoothstep(.58, .68, m));
-  float a = trough * .08 * inside;
-  vec3 c = vec3(.18, .45, .68) * a;
-  float k = crest * .5 * inside; c = c * (1. - k) + vec3(.96, .99, 1.) * k; a += k * (1. - a);
-  k = band * pulse * .78; c = c * (1. - k) + vec3(.97, .99, 1.) * k; a += k * (1. - a);
-  k = line * .13; c = c * (1. - k) + vec3(.165, .165, .2) * k; a += k * (1. - a);
-  gl_FragColor = vec4(c, a);
-}`;
-  const WATER_PERIOD = TAU / .15;
-  let waterMesh = null, waterTex = null, waterData = null, waterAny = false, waterDirty = false;
-  function makeWater() {
-    if (waterMesh) { L.terrain.removeChild(waterMesh); waterMesh.destroy(); waterTex.destroy(true); }
-    waterData = new Uint8Array(GW * GH * 4);
-    waterTex = PIXI.Texture.fromBuffer(waterData, GW, GH, { scaleMode: PIXI.SCALE_MODES.LINEAR, mipmap: PIXI.MIPMAP_MODES.OFF, wrapMode: PIXI.WRAP_MODES.CLAMP });
-    const W = GW * CELL, H = GH * CELL;
-    const geo = new PIXI.Geometry().addAttribute('aVertexPosition', [0, 0, W, 0, W, H, 0, H], 2).addIndex([0, 1, 2, 0, 2, 3]);
-    const sh = PIXI.Shader.from(WATER_VERT, WATER_FRAG, { uMask: waterTex, uGrid: new Float32Array([W, H]), uTime: 0 });
-    waterMesh = new PIXI.Mesh(geo, sh); waterMesh.name = 'water'; waterMesh.visible = false;
-    L.terrain.addChildAt(waterMesh, L.terrain.getChildIndex(terrSprite) + 1);
-  }
-  // Maske im Gitterbereich neu (aus drawTerrain)
-  function waterCells(terr, x0, y0, x1, y1) {
-    for (let gy = y0; gy <= y1; gy++) for (let gx = x0; gx <= x1; gx++) {
-      const i = gy * GW + gx, v = terr[i] === 1 ? 255 : 0;
-      waterData[i * 4] = v; waterData[i * 4 + 3] = 255;
-    }
-    waterDirty = true;
-  }
+  const noise = noiseTexture();
+  const desk = createDesk({ noise });           // Schreibtisch, Blattstapel, Ringbindung um das Feld
+  scene.addChildAt(desk.back, 0); L.terrain.addChildAt(desk.binding, 0);
+  const ground = createGround({ noise });       // Papier, Gelände, Wasser (Shader, render/ground.js)
+  const flatQ = createQuadBatch('floraFlat');   // Seerosen, Grasbüschel, Steine
+  L.terrain.addChild(ground.box, flatQ, zoneG, zoneText);   // Malgrenze und Reichweiten liegen über dem Gelände
+  let flora = null;                             // Bäume und Pflanzen (render/flora.js), nach den Schattentexturen
 
   let rigs = null, rigBakeT = 0, wantRigUr = 0;   // gebackene Rig-Teile pro Typ (rig.js), Resize-Rebake entprellt
   let res = 0, worldW = 0, worldH = 0, GW = 0, GH = 0;
-  // Neu zu zeichnende Gitterbereiche, einzeln (zwei Treffer weit auseinander ergeben kein Riesenrechteck).
-  // CPU-Neuzeichnen sofort; GPU-Upload im Kampf höchstens alle TERR_UPLOAD s, beim Malen gedrosselt (TERR_PAINT_UPLOAD),
-  // nur beim kompletten Neuaufbau sofort.
-  const TERR_UPLOAD = .1, TERR_PAINT_UPLOAD = .05, MAX_RECTS = 48;
-  const dirtyRects = [];
+  // Gelände geändert: Masken und Pflanzen neu, im Kampf höchstens alle TERR_UPLOAD s, beim Malen alle TERR_PAINT_UPLOAD s,
+  // nur beim kompletten Neuaufbau sofort
+  const TERR_UPLOAD = .1, TERR_PAINT_UPLOAD = .05;
   let terrChanged = false, terrForce = false, terrPaint = false, terrUpT = -1;
 
-  function drawTerrain(world, x0, y0, x1, y1) {
-    const { terr, whp } = world, winter = world.winter === true;
-    x0 = clamp(x0, 0, GW - 1); x1 = clamp(x1, 0, GW - 1); y0 = clamp(y0, 0, GH - 1); y1 = clamp(y1, 0, GH - 1);
-    const c = tctx; c.save(); c.setTransform(res, 0, 0, res, 0, 0);
-    const px0 = x0 * CELL, py0 = y0 * CELL, pw = (x1 - x0 + 1) * CELL, ph = (y1 - y0 + 1) * CELL;
-    c.beginPath(); c.rect(px0, py0, pw, ph); c.clip(); c.clearRect(px0, py0, pw, ph);
-    if (winter) { c.fillStyle = '#eef5fb'; c.fillRect(px0, py0, pw, ph); }   // Schneedecke statt Papier
-    const ax0 = Math.max(0, x0 - 2), ax1 = Math.min(GW - 1, x1 + 2), ay0 = Math.max(0, y0 - 2), ay1 = Math.min(GH - 1, y1 + 2);
-    const layers = [[1, 9.5, '#a8e6f0'], [1, 7, '#62b9ea'], [2, 9.5, '#ffb54d'], [2, 7, '#f2652f'], [3, 9, winter ? '#cfe3dc' : '#b5dfae'], [4, 8.6, '#5b5f69'], [4, 7.3, '#a3a8b2'], [5, 8.6, '#b9b2aa'], [5, 6.4, '#8f8780'], [6, 9, '#c9d3a4'], [6, 6.5, '#9fb06a'], [7, 9, '#9a958e'], [7, 6.6, '#c4c0b8'], [8, 9.2, '#c9bdad'], [8, 6.8, '#9c9083'], [9, 9.6, '#d9c987'], [9, 7, '#ece2b4'], [10, 9.6, '#a9d3ea'], [10, 7.6, '#dff1fa']];
-    for (const [id, rad, col] of layers) {
-      c.fillStyle = col; c.beginPath(); let any = false;
-      for (let gy = ay0; gy <= ay1; gy++) for (let gx = ax0; gx <= ax1; gx++) {
-        if (terr[gy * GW + gx] !== id) continue;
-        const cx = gx * CELL + 5, cy = gy * CELL + 5; c.moveTo(cx + rad, cy); c.arc(cx, cy, rad, 0, 6.2832); any = true;
-      }
-      if (any) c.fill();
-    }
-    for (let gy = ay0; gy <= ay1; gy++) for (let gx = ax0; gx <= ax1; gx++) {
-      const i = gy * GW + gx, t = terr[i]; if (!t && !winter) continue;
-      const cx = gx * CELL + 5, cy = gy * CELL + 5, h = hh(gx, gy);
-      // Winter: flache Schneewehen (kurzer Bogen) auf freiem Boden
-      if (!t) { if (h < .022) { c.strokeStyle = '#bcd3e6'; c.lineWidth = 1.6; c.beginPath(); c.moveTo(cx - 8, cy + 2); c.quadraticCurveTo(cx - 1, cy - 5 - h * 60, cx + 8, cy + 2); c.stroke(); } continue; }
-      if (t === 1 && h < .05) { c.fillStyle = 'rgba(60,150,215,.35)'; c.beginPath(); c.ellipse(cx, cy, 14, 9, 0, 0, 7); c.fill(); }
-      if (t === 2 && h < .1) { c.fillStyle = '#ffd36b'; c.beginPath(); c.arc(cx, cy, 2.4, 0, 7); c.fill(); }
-      if (t === 3 && h < .16) { E(c, cx, cy, 8.5, 8, '#4e9f5d', 1.6, '#2f6b3b'); if (winter) E(c, cx - .5, cy - 3.6, 6.2, 3.6, '#fff', 1, '#a9c4d6'); else E(c, cx - 2.5, cy - 2.5, 3, 2.6, '#6dbd78', 0); }
-      // Eis: schräge Glanzstriche, selten ein Riss
-      if (t === 10 && h < .07) { c.strokeStyle = '#fff'; c.lineWidth = 2; c.beginPath(); c.moveTo(cx - 6, cy + 5); c.lineTo(cx + 4, cy - 5); c.moveTo(cx + 1, cy + 5); c.lineTo(cx + 6, cy); c.stroke(); }
-      if (t === 10 && h > .991) { c.strokeStyle = '#86bbd9'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(cx - 9, cy - 4); c.lineTo(cx - 3, cy); c.lineTo(cx - 1, cy - 3); c.lineTo(cx + 5, cy + 3); c.lineTo(cx + 10, cy + 2); c.moveTo(cx - 3, cy); c.lineTo(cx - 5, cy + 6); c.stroke(); }
-      if (t === 4 && h < .3 && whp[i] >= 70) { c.fillStyle = '#8d929c'; c.beginPath(); c.ellipse(cx + (h - .15) * 14, cy + (h - .15) * 6, 3.4, 2.3, 0, 0, 7); c.fill(); }
-      if (t === 6 && h < .22) {   // Dornen: kleine Zickzack-Ranken mit Stacheln
-        c.strokeStyle = '#4f5e2c'; c.lineWidth = 1.3; c.beginPath(); c.moveTo(cx - 5, cy + 2); c.lineTo(cx - 2, cy - 2); c.lineTo(cx + 1, cy + 2); c.lineTo(cx + 4, cy - 2); c.stroke();
-        c.beginPath(); c.moveTo(cx - 2, cy - 2); c.lineTo(cx - 3, cy - 5); c.moveTo(cx + 1, cy + 2); c.lineTo(cx + 2, cy + 5); c.stroke();
-      }
-      // Geröll (zerschlagene Mauer): verstreute Steinchen; Krater: dunkle Mulde in der Mitte (Ränder bilden die Kleckse)
-      if (t === 7 && h < .35) { c.fillStyle = h < .15 ? '#77736c' : '#b0aca4'; c.strokeStyle = '#5b5852'; c.lineWidth = 1; c.beginPath(); c.ellipse(cx + (h - .17) * 20, cy + (h - .2) * 10, 3.2, 2.4, h * 6, 0, 7); c.fill(); c.stroke(); }
-      if (t === 8 && h < .25) { c.fillStyle = '#6f665c'; c.beginPath(); c.ellipse(cx + (h - .12) * 16, cy, 2.6, 1.8, 0, 0, 7); c.fill(); }
-      // Hügel: Kartenzeichen-Buckel (∩) als Höhenstrich, keine echte Höhe (Kritzel-Regel)
-      if (t === 9 && h < .1) { c.strokeStyle = '#a08c45'; c.lineWidth = 1.5; c.beginPath(); c.arc(cx + (h - .1) * 12, cy + 3, 5, 3.4, 6.02); c.stroke(); }
-      if (t === 5 && h < .12) { c.fillStyle = '#4a4440'; c.beginPath(); c.arc(cx + (h - .06) * 30, cy, 1.6, 0, 7); c.fill(); }   // Asche: Holzkohle
-      if (t === 4 && whp[i] < 70) { c.strokeStyle = '#3a3d45'; c.lineWidth = 1.2; c.beginPath(); c.moveTo(cx - 4, cy - 3); c.lineTo(cx, cy + 1); c.lineTo(cx + 4, cy - 2); c.stroke(); }
-    }
-    c.restore();
-    waterCells(terr, x0, y0, x1, y1);
-    terrChanged = true;
-  }
-
-  // immediate=false: Änderung aus dem Kampf (world.events), Upload gedrosselt (TERR_UPLOAD);
-  // immediate=true: Malen (gedrosselt auf TERR_PAINT_UPLOAD, volle Karte sofort)
+  // immediate=false: Änderung aus dem Kampf (world.events); immediate=true: Malen (volle Karte sofort)
   function markTerrainDirty(gx0, gy0, gx1, gy1, immediate = true) {
     if (immediate) {
       if (gx0 <= 0 && gy0 <= 0 && gx1 >= GW - 1 && gy1 >= GH - 1) terrForce = true;
       else terrPaint = true;
     }
-    for (const r of dirtyRects) if (r.x0 <= gx0 && r.y0 <= gy0 && r.x1 >= gx1 && r.y1 >= gy1) return;
-    if (dirtyRects.length >= MAX_RECTS) {
-      const b = { x0: gx0, y0: gy0, x1: gx1, y1: gy1 };
-      for (const r of dirtyRects) { b.x0 = Math.min(b.x0, r.x0); b.y0 = Math.min(b.y0, r.y0); b.x1 = Math.max(b.x1, r.x1); b.y1 = Math.max(b.y1, r.y1); }
-      dirtyRects.length = 0; dirtyRects.push(b);
-    } else dirtyRects.push({ x0: gx0, y0: gy0, x1: gx1, y1: gy1 });
+    terrChanged = true;
+  }
+
+  // Schwache Grafikkarte (quality.js): Auflösung senken, zuletzt den Boden zwischenspeichern
+  const quality = createQuality(dpr);
+  let px = dpr, cacheRT = null, cacheS = null, cacheN = 0;
+  function setQuality(q) {
+    if (q.res !== px) { px = q.res; app.renderer.resolution = px; app.renderer.resize(app.renderer.screen.width, app.renderer.screen.height); }
+    if (q.cache && !cacheS) { cacheS = new PIXI.Sprite(); L.terrain.addChildAt(cacheS, L.terrain.getChildIndex(ground.box)); L.terrain.removeChild(ground.box); }
+  }
+  function autoQuality(rawMs, cpuMs) { const q = quality.step(rawMs, cpuMs); if (q) setQuality(q); }
+  function drawGround(world, t, zoom, fit, fresh) {
+    if (!cacheS) { ground.frame(world, t, 1 / (zoom * px)); return; }
+    const k = Math.min(2048 / worldW, zoom <= fit * 1.02 ? fit * px : 1.5), w = Math.round(worldW * k), h = Math.round(worldH * k);
+    if (!cacheRT || cacheRT.width !== w || cacheRT.height !== h) { if (cacheRT) cacheRT.destroy(true); cacheRT = PIXI.RenderTexture.create({ width: w, height: h }); cacheS.texture = cacheRT; cacheS.scale.set(worldW / w, worldH / h); fresh = true; }
+    if (!fresh && cacheN++ % CACHE_EVERY) return;
+    ground.frame(world, t, 1 / k); ground.box.scale.set(k); app.renderer.render(ground.box, { renderTexture: cacheRT, clear: true });
   }
 
   // Größe von Welt oder Auflösung geändert: Gelände-Canvas und Decals neu anlegen; Rig-Rebake beim Resize entprellt
@@ -252,13 +149,9 @@ void main() {
     const r = Math.max(.25, Math.floor(want * 4) / 4);
     if (world.W === worldW && world.H === worldH && world.GW === GW && world.GH === GH && r === res) return;
     worldW = world.W; worldH = world.H; GW = world.GW; GH = world.GH; res = r;
-    tcv.width = Math.ceil(worldW * res); tcv.height = Math.ceil(worldH * res);
-    if (terrTex) terrTex.destroy(true);
-    terrTex = PIXI.Texture.from(tcv);
-    terrSprite.texture = terrTex; terrSprite.scale.set(1 / res);
-    makeWater();
+    ground.resize(GW, GH);
     fx.resize(worldW, worldH, res);
-    dirtyRects.length = 0; dirtyRects.push({ x0: 0, y0: 0, x1: GW - 1, y1: GH - 1 }); terrForce = true;
+    terrChanged = true; terrForce = true;
   }
 
   /* ---------- Einheiten ----------
@@ -305,11 +198,17 @@ void main() {
     }
     c.beginPath(); c.arc(32, 32, 31, 0, TAU); c.fill();
   }));
+  flora = createFlora({ shadowTex: softTex[1], reduced: typeof matchMedia === 'function' && matchMedia('(prefers-reduced-motion: reduce)').matches });
   // Teamring der weichen Schatten (Flieger, Fliegende): Ellipse wie im Rig (1.12 r × 0.42 r, Strich 3) für r = 10
   const RING_RES = 4, RING_R = 10;
   const ringTex = canvasTex(Math.ceil((RING_R * 2.24 + 6) * RING_RES), Math.ceil((RING_R * .84 + 6) * RING_RES), c => {
     c.setTransform(RING_RES, 0, 0, RING_RES, c.canvas.width / 2, c.canvas.height / 2);
     c.strokeStyle = '#fff'; c.lineWidth = 3; c.beginPath(); c.ellipse(0, 0, RING_R * 1.12, RING_R * .42, 0, 0, TAU); c.stroke();
+  });
+  // große Flieger (Drache, Hubschrauber): derselbe Ring mit dünnem Strich, sonst wirkt er wie ein leeres Portal
+  const ringBig = canvasTex(Math.ceil((RING_R * 2.24 + 6) * RING_RES), Math.ceil((RING_R * .84 + 6) * RING_RES), c => {
+    c.setTransform(RING_RES, 0, 0, RING_RES, c.canvas.width / 2, c.canvas.height / 2);
+    c.strokeStyle = '#fff'; c.lineWidth = 1.1; c.beginPath(); c.ellipse(0, 0, RING_R * 1.0, RING_R * .36, 0, 0, TAU); c.stroke();
   });
   // Zielkreis der Bomben, Mörsergranaten und Felsbrocken (Nachtrag 7, #47): flache Ellipse (TARGET_R × TARGET_R · .45) im
   // Sticker-Stil, dunkler Rand O mit hellem Innenstrich und vier kurzen Kerben; per tint gefärbt (der Rand bleibt dunkel)
@@ -331,7 +230,7 @@ void main() {
   });
   const TARGET_TINT = 0xff8a7a;
   // Deckung im Wald (Terrain-Update Stufe 1a, Wunsch Silas 20.11.): Blätterbüschel vor den Füßen jeder Bodeneinheit auf
-  // einer Waldzelle, im Stil der Waldkleckse (drawTerrain). Zeigt nur, was combat.hurt schon rechnet (halber Schaden
+  // einer Waldzelle, im Stil der Büsche. Zeigt nur, was combat.hurt schon rechnet (halber Schaden
   // durch Fernkampf und Explosionen); gezeichnet für r = BUSH_R, BUSH_RES-fach aufgelöst, vor dem Körper (bodies)
   const BUSH_RES = 4, BUSH_R = 10, BUSH_W = 34, BUSH_H = 18, BUSH_MAXR = 14, WALD = TERRAIN.wald.id;
   const bushTex = canvasTex(BUSH_W * BUSH_RES, BUSH_H * BUSH_RES, c => {
@@ -350,6 +249,21 @@ void main() {
     Q.addPart(bushTex, null, u.x, u.y + r * .6, 0, k, k, .5, .5, 0xffffff, 1);
     stats.covered++;
   }
+  // Im Wasser: der untere Teil der Figur verschwindet hinter der Wasseroberfläche, darauf ein Schaumkragen (Overhaul 27.12.)
+  const WET_W = 34, WET_H = 20, WASSER = TERRAIN.wasser.id;
+  const wetTex = canvasTex(WET_W * BUSH_RES, WET_H * BUSH_RES, c => {
+    c.setTransform(BUSH_RES, 0, 0, BUSH_RES, WET_W / 2 * BUSH_RES, WET_H / 2 * BUSH_RES);
+    const g = c.createRadialGradient(0, 0, 5, 0, 0, 15.5); g.addColorStop(0, 'rgba(74,155,196,.92)'); g.addColorStop(.62, 'rgba(74,155,196,.8)'); g.addColorStop(1, 'rgba(74,155,196,0)');
+    c.save(); c.beginPath(); c.moveTo(-17, -3); c.quadraticCurveTo(0, 4.5, 17, -3); c.lineTo(17, 10); c.lineTo(-17, 10); c.closePath(); c.clip(); c.scale(1, .62); c.fillStyle = g; c.fillRect(-17, -17, 34, 34); c.restore();
+    c.lineCap = 'round'; c.strokeStyle = 'rgba(245,253,255,.95)'; c.lineWidth = 1.7; c.beginPath(); c.moveTo(-11, -1.6); c.quadraticCurveTo(0, 3.4, 11, -1.6); c.stroke();
+    c.lineWidth = 1.1; c.strokeStyle = 'rgba(245,253,255,.6)'; c.beginPath(); c.moveTo(-9, 3.4); c.quadraticCurveTo(-1, 6.6, 6, 4.6); c.stroke();
+  });
+  const inWater = (w, u) => !u.T.fly && u.z < 3 && !(u.batT > 0) && w.terr[cellIndex(w, u.x, u.y)] === WASSER;
+  function wet(Q, u, r, t) { const k = r / BUSH_R / BUSH_RES * 1.05; Q.addPart(wetTex, null, u.x, u.y + r * .55 + Math.sin(t * 2.2 + u.seed) * .5, 0, k, k, .5, .5, 0xffffff, 1); }
+  // Heller Aufkleberrand hinter dem Körper: im Gedränge bleibt jede Figur einzeln lesbar
+  const RIM = 40, rimTex = canvasTex(RIM * 2, RIM * 2, c => { c.fillStyle = '#fffdf4'; c.beginPath(); c.arc(RIM, RIM, RIM - 2, 0, TAU); c.fill(); });
+  const FLAT = new Set(['reiter', 'geist', 'hexe', 'einhorn', 'phoenix', 'frosch', 'jet', 'kampfdrohne', 'bomber']), ROUND = new Set(Object.keys(UNITS).filter(k => ['armee', 'modern', 'mythisch'].includes(UNITS[k].cat) && !FLAT.has(k)));   // nur runde Körper, sonst schaut die Scheibe hervor
+  function rim(Q, r) { const k = r * 1.27 / (RIM - 2); Q.addPart(rimTex, UM, 0, 0, 0, k, k, .5, .5, 0xffffff, .92); }
   // Mauerbrocken: 3 kleine graue Steine (Radius 2.6–3.6 Welt-px)
   const STONE_RES = 4;
   const stoneTex = [2.6, 3.1, 3.6].map((r, k) => canvasTex(Math.ceil((r * 2 + 3) * STONE_RES), Math.ceil((r * 2 + 3) * STONE_RES), c => {
@@ -543,6 +457,8 @@ void main() {
       if (u.paintT > 0) { const a = Math.min(1, u.paintT); ring(links, u.x, u.y + 2, u.T.r * 1.15, 12, 2.5, 0xd0452b, .7 * a); ring(links, u.x, u.y + 2, u.T.r * .85, 10, 1.5, 0xf3ead8, .6 * a); }
     }
     nBoss = 0; stats.covered = 0; coverWorld = world;
+    for (const u of groundList) flora.cover(u);
+    floraT = t; floraI = 0;
     bodies(groundList, groundQ, groundBars, t, tm, inv);
     bodies(airList, airQ, airBars, t, tm, inv);
     starPool.finish();
@@ -570,9 +486,10 @@ void main() {
         continue;
       }
       blobShadow(u.x, u.y + r * 1.05, r * .85, r * .28);
+      if (r > 16) blobShadow(u.x, u.y + r * 1.05, r * .7, r * .22);
       if (ti) {
         const k = r / RING_R * SH.scale / RING_RES;
-        shadowQ.addPart(ringTex, null, u.x, u.y + r, 0, k, k, .5, .5, C(TEAMS[u.team].c), SH.alpha / SHADOW_ALPHA);
+        shadowQ.addPart(r > 16 ? ringBig : ringTex, null, u.x, u.y + r, 0, k, k, .5, .5, C(TEAMS[u.team].c), SH.alpha / SHADOW_ALPHA);
       }
     }
   }
@@ -592,9 +509,13 @@ void main() {
   // (PRONE_GUN), der Rückstoß folgt ihrer Achse. Teile in Rig-Reihenfolge: Waffe hinten (BACK_WEAPON),
   // Körper, Pupillen, Lid (nur beim Blinzeln), Kopfbedeckung, Waffe vorn (Römer: Schild im Block zuletzt, vor
   // dem Körper; sonst als Erstes, seitlich hinter dem Körper).
+  let floraI = 0, floraT = 0;
+  // Pflanzen, deren Fuß oberhalb von y liegt, vor der nächsten Einheit einreihen (gemeinsame y-Sortierung)
+  function plants(Q, y) { const F = flora.tall; while (floraI < F.length && F[floraI].y < y) flora.put(Q, F[floraI++], floraT); }
   function bodies(list, Q, bars, t, tm, inv) {
     Q.clear(); bars.clear();
     for (const u of list) {
+      if (Q === groundQ) plants(Q, u.y + (u.T.r || 0) * .9);
       if (u.ashT > 0) { ashPile(Q, u, t); continue; }   // Task 6: Asche statt Figur, ohne Leiste
       const T = u.T, rig = rigOf(u), p = poseUnit(u, t, pose, rig.boss ? memOf(u) : undefined);
       if (u.growT > 0 && !T.egg) { const g = T.r / UNITS[u.type].r; p.sx *= g; p.sy *= g; }   // Jungtier: kleiner gezeichnet
@@ -625,10 +546,11 @@ void main() {
       if (rig.boss) {
         // Boss-Sticker: eigene Teile statt der normalen Rig-Teile
         drawBoss(Q, u, p, rig, vi, tm ? TEAM_INDEX[u.team] || 0 : 0, face, inv);
-        if (Q === groundQ && inCover(coverWorld, u)) bush(Q, u, rig.r);
+        if (Q === groundQ) { if (inCover(coverWorld, u)) bush(Q, u, rig.r); else if (inWater(coverWorld, u)) wet(Q, u, rig.r, t); }
         bar(bars, u, T, rig, sy, 0);
         continue;
       }
+      if (ROUND.has(u.type) && !(u.growT > 0)) rim(Q, rig.r);
       const back = rig.weapon && BACK_WEAPON.has(u.type);
       if (back) weaponPart(Q, rig, p, vi, pr, inv);
       // Römer ohne Block: Schild seitlich hinter dem Körper
@@ -650,9 +572,10 @@ void main() {
       if (rig.weapon && !back) weaponPart(Q, rig, p, vi, pr, inv);
       // Römer im Block: Schild vor dem Körper, über der Waffe
       if (rig.shield && p.shieldFront) shieldPart(Q, rig, p, vi, inv);
-      if (Q === groundQ && inCover(coverWorld, u)) bush(Q, u, rig.r);
+      if (Q === groundQ) { if (inCover(coverWorld, u)) bush(Q, u, rig.r); else if (inWater(coverWorld, u)) wet(Q, u, rig.r, t); }
       bar(bars, u, T, rig, sy, pr);
     }
+    if (Q === groundQ) plants(Q, Infinity);
   }
   // Rückstoß entlang der Waffenachse nach hinten, Schwung um den Griff; Bild p.weaponFrame (Römer: Speer in
   // der Hand), beim Wurf um p.weaponLift · r angehoben
@@ -989,6 +912,7 @@ void main() {
   const words = createWords(PIXI, wordLayer);
   let wordT = -1;
   function consume(events) {
+    for (const e of events) if (e.type === 'blaze') flora.scorch(e.x, e.y);
     words.consume(events, performance.now() / 1000);
     for (let i = 0; i < events.length; i++) {
       const e = events[i];
@@ -1064,18 +988,17 @@ void main() {
     let t0 = performance.now(), t1;
     const lap = k => { t1 = performance.now(); prepMs[k] = t1 - t0; t0 = t1; };
     ensureWorld(world, cam);
-    for (const r of dirtyRects) drawTerrain(world, r.x0, r.y0, r.x1, r.y1);
-    dirtyRects.length = 0;
     const upGap = terrPaint ? TERR_PAINT_UPLOAD : TERR_UPLOAD;
+    let fresh = false;
     if (terrChanged && (terrForce || t - terrUpT >= upGap || t < terrUpT)) {
-      terrTex.update(); terrUpT = t; terrChanged = false; terrForce = false; terrPaint = false;
-      if (waterDirty) { waterTex.baseTexture.update(); waterDirty = false; waterAny = world.terr.indexOf(1) >= 0; }
+      ground.update(world); flora.rebuild(world); fresh = true;
+      terrUpT = t; terrChanged = false; terrForce = false; terrPaint = false;
     }
-    waterMesh.visible = waterAny;
-    // alle Zeitfaktoren im Shader sind Vielfache von .15: Periode 2π / .15 s, nahtlos
-    if (waterAny) waterMesh.shader.uniforms.uTime = t % WATER_PERIOD;
+    drawGround(world, t, cam.zoom, cam.fit, fresh);
+    flora.begin(t);
+    flatQ.clear(); flora.flats(flatQ, t);
     drawOverlay(world);
-    shadowQ.clear();
+    shadowQ.clear(); flora.shadows(shadowQ);
     lap('terrain');
     drawUnits(world, cam, t);
     lap('units');
@@ -1093,14 +1016,7 @@ void main() {
     weather.frame(world, cam, t);
     snow.frame(world, cam, t);
     fog.frame(world, t);
-    if (paperW !== world.W || paperH !== world.H) {
-      paperW = world.W; paperH = world.H;
-      paper.clear().beginFill(0xffffff).drawRect(0, 0, paperW, paperH).endFill();
-      paper.lineStyle(2, PAPER_LINE, 1, 1).drawRect(0, 0, paperW, paperH);
-    }
-    // Rand nur, wenn die Welt sichtbar kleiner ist als die Ansicht (sonst bliebe beim Wackeln ein grauer Saum)
-    const e = cam.viewW / cam.zoom > world.W + 8 || cam.viewH / cam.zoom > world.H + 8;
-    if (e !== edge) { edge = e; app.renderer.background.color = e ? EDGE_BG : 0xffffff; paper.visible = e; }
+    desk.frame(world, cam, t);
     lap('fx');
   }
 
@@ -1108,7 +1024,7 @@ void main() {
 
   // Für Prüfungen (?debug: window.__kritzel.renderer.debugRig()): Atlas, Pool, gezeichnet/ausgelassen
   function debugRig() {
-    return { resolution: rigs && rigs.resolution, atlasPages: rigs && rigs.pages, bakeMs: rigs && rigs.bakeMs, drawn: stats.drawn, culled: stats.culled,
+    return { quality: quality.level, resolution: rigs && rigs.resolution, atlasPages: rigs && rigs.pages, bakeMs: rigs && rigs.bakeMs, drawn: stats.drawn, culled: stats.culled,
       groundQuads: groundQ.count, airQuads: airQ.count, shadowQuads: shadowQ.count, types: rigs ? [...rigs.keys()] : [],
       // Boss-Sticker (Task 12c): Pose der im letzten Bild gezeichneten Bosse (turretRot, rotorRot, wingPhase,
       // tailSwing, headRot, track, tilt, recoil, frame), um zu prüfen, dass sie sich mit der Zeit ändern
@@ -1135,5 +1051,5 @@ void main() {
       projShadows: stats.projShadows, targets: stats.targets, shadowLevels: stats.shadowLevels.slice(), corpseQuads: pcUsed, pcUsed };
   }
 
-  return { app, canvas: view, layers: L, fx, weather, fog, resize, markTerrainDirty, draw, prepare, present, gpuFinish, countObjects, prepMs, setOverlay, consume, debugRig, debugPhysics };
+  return { app, canvas: view, layers: L, fx, weather, fog, flora, desk, resize, markTerrainDirty, draw, prepare, present, gpuFinish, countObjects, prepMs, setOverlay, consume, debugRig, debugPhysics, autoQuality, setQuality };
 }

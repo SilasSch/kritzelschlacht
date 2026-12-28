@@ -39,10 +39,18 @@ export function setLang(l) { if (LANGS.includes(l)) LANG = l; return LANG; }
 export const isEn = () => LANG === 'en';
 
 const fill = (s, vars) => (vars ? s.replace(/\{(\w+)\}/g, (m, k) => (k in vars ? String(vars[k]) : m)) : s);
+// Entfernungen stehen in den Daten in Welt-px; gezeigt werden Kästchen des Karopapiers (25 px), die man auf dem Feld abzählen kann
+export const SQUARE = 25;
+export function squares(s, lang = LANG) {
+  return s.replace(/(\d+)(?:-(\d+))? px\b/g, (_, a, b) => {
+    const k = v => { const n = Math.max(.5, Math.round(v / SQUARE * 2) / 2); return lang === 'en' ? String(n) : String(n).replace('.', ','); };
+    const n = b || a; return `${k(a)}${b ? '-' + k(b) : ''} ${lang === 'en' ? (k(n) === '1' ? 'square' : 'squares') : 'Kästchen'}`;
+  });
+}
 export function tr(de, vars) {
   if (de == null) return '';
   const s = LANG === 'en' && Object.prototype.hasOwnProperty.call(EN, de) ? EN[de] : de;
-  return fill(String(s), vars);
+  return fill(squares(String(s)), vars);
 }
 
 // Spieldaten: Name und Plural einer Einheit (oder eines Geländes), nach id

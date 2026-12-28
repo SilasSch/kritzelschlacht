@@ -87,6 +87,7 @@ export function bindInput(canvas, cam, actions) {
       const a = pointers.get(pinch.id0), b = pointers.get(pinch.id1);
       if (a && b) {
         const mx = (a.x + b.x) / 2, my = (a.y + b.y) / 2, d = Math.hypot(b.x - a.x, b.y - a.y);
+        if (actions.userCam) actions.userCam();   // eigene Kamera: Kampfkamera gibt ab
         pan(cam, mx - pinch.mx, my - pinch.my);
         if (pinch.d > 4 && d > 4) zoomAt(cam, mx, my, d / pinch.d);
         pinch.mx = mx; pinch.my = my; pinch.d = d;
@@ -94,6 +95,7 @@ export function bindInput(canvas, cam, actions) {
       return;
     }
     if (panning && e.pointerId === panId) {
+      if (actions.userCam) actions.userCam();
       pan(cam, s.x - lastS.x, s.y - lastS.y);
       lastS = s;
     } else if (painting && e.pointerId === paintId) {
@@ -120,6 +122,7 @@ export function bindInput(canvas, cam, actions) {
     if (!a) return;
     if (a.brush) { actions.brushDelta(a.brush); return; }
     const s = local(e);
+    if (actions.userCam) actions.userCam();
     zoomAt(cam, s.x, s.y, a.zoom);
     hover(s, true);
   }, { passive: false });

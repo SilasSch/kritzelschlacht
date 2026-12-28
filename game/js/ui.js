@@ -72,6 +72,13 @@ function cardHTML(t, pic, mini, opt = {}) {
 export function createUI(game) {
   const icons = {};
   const icon = k => icons[k] || (icons[k] = iconURL(k));
+  // Leiste in der Farbe der eigenen Mannschaft (Overhaul 27.12.): was man malt, sieht auf dem Feld genauso aus
+  const barIcon = k => {
+    if (!UNITS[k] || !game.world.teamMode) return icon(k);
+    const i = Math.max(0, TEAM_KEYS.indexOf(game.mission || game.battle ? 'blau' : game.editor ? 'rot' : game.curTeam)), id = k + '|' + i;
+    return icons[id] || (icons[id] = iconURL(k, 64, i));
+  };
+  let barTeam = null;
   // Porträts der Karten: größer gezeichnet (scharf auf HiDPI) und in der Teamvariante des Atlas, wenn Teamkampf läuft
   const portraits = {};
   const teamVi = () => (game.world.teamMode && !game.mission && !game.battle ? Math.max(0, TEAM_KEYS.indexOf(game.curTeam)) : 0);
@@ -105,7 +112,7 @@ export function createUI(game) {
       b.dataset.k = k; b.dataset.slot = idx + 1;
       if (!UNITS[k]) b.title = tr('{n} (Taste {k})', { n: tr(D.n), k: idx + 1 });
       b.setAttribute('aria-label', tr(D.n));
-      const img = document.createElement('img'); img.src = icon(k); img.alt = ''; b.append(img);
+      const img = document.createElement('img'); img.src = barIcon(k); img.alt = ''; b.append(img);
       if ((mis || game.battle) && UNITS[k]) { const s = document.createElement('small'); s.textContent = fmtPts(UNITS[k].cost); b.append(s); }
       b.onclick = () => game.select(k);
       box.append(b);
@@ -145,15 +152,15 @@ export function createUI(game) {
     ucard.hidden = false;
     // Über der Leiste, waagrecht am Knopf ausgerichtet (im Bild gehalten), Pfeil zeigt auf den Knopf
     const app = $('app').getBoundingClientRect(), pal = unitsBox.closest('.palette').getBoundingClientRect();
-    const b = btn.getBoundingClientRect(), w = ucard.offsetWidth, cx = b.left + b.width / 2 - app.left;
+    const b = btn.getBoundingClientRect(), z = ucard.offsetWidth ? ucard.getBoundingClientRect().width / ucard.offsetWidth : 1, w = ucard.offsetWidth * z, cx = b.left + b.width / 2 - app.left;
     const left = Math.max(8, Math.min(app.width - w - 8, cx - w / 2));
-    ucard.style.left = left + 'px';
+    ucard.style.left = left / z + 'px';
     // Über der Leiste; ist darüber kein Platz (Leiste nach oben verschoben, ui/dragbar.js), darunter
-    const below = pal.top - app.top < ucard.offsetHeight + 20 && app.bottom - pal.bottom > pal.top - app.top;
+    const below = pal.top - app.top < ucard.offsetHeight * z + 20 && app.bottom - pal.bottom > pal.top - app.top;
     ucard.classList.toggle('below', below);
-    ucard.style.bottom = below ? '' : (app.bottom - pal.top + 12) + 'px';
-    ucard.style.top = below ? (pal.bottom - app.top + 12) + 'px' : '';
-    ucard.style.setProperty('--ax', Math.max(18, Math.min(w - 18, cx - left)) + 'px');
+    ucard.style.bottom = below ? '' : (app.bottom - pal.top + 12) / z + 'px';
+    ucard.style.top = below ? (pal.bottom - app.top + 12) / z + 'px' : '';
+    ucard.style.setProperty('--ax', Math.max(18, Math.min(w - 18, cx - left)) / z + 'px');
   }
   // Knopf unter dem Zeiger (oder null: Lücke, kein Knopf)
   const ubAt = el => { const b = el && el.closest ? el.closest('.ub') : null; return b && unitsBox.contains(b) ? b.dataset.k : null; };
@@ -229,7 +236,6 @@ export function createUI(game) {
     if (vis('ovHot')) { click('hotCancel'); return; }
     if (vis('ovDuel')) { if (!click('duelCancel')) click('duelOk'); return; }
     if (vis('ovOnl')) { if (!click('onlStay') && !click('onlOk')) click('onlCancel'); return; }
-    if (vis('ovWelcome')) { click('welSkip'); return; }
     if (vis('ovBat')) { e.preventDefault(); hideBattleResult(); return; }
     if (game.replaying()) { e.preventDefault(); game.endReplay(); }
   });
@@ -285,6 +291,7 @@ export function createUI(game) {
     $('misBar').hidden = !mis; $('batBar').hidden = !bat; $('bDice').hidden = !!mis || !!bat; $('bWatch').hidden = !!mis || !!bat || !!game.editor; $('teamBox').hidden = !!mis || !!bat;
     $('teamToggle').checked = game.world.teamMode;
     $('chips').hidden = !game.world.teamMode || !!mis || !!bat;
+    const bk = game.world.teamMode ? (mis || bat ? 'blau' : game.editor ? 'rot' : game.curTeam) : ''; if (barTeam !== null && bk !== barTeam) { barTeam = bk; renderUnits(); } barTeam = bk;
     if (bat) updateBattle();
     if (mis) {
       // Level ohne Kapitel (Tutorial, Tageschallenge, eigene Level): nur der Name
@@ -314,6 +321,7 @@ export function createUI(game) {
     $('bPause').classList.toggle('on', game.paused);
     $('bSpeed').textContent = game.speed + '×';
     $('bSlow').classList.toggle('on', game.slow);
+    { const on = game.save.cam !== false; $('bCam').classList.toggle('on', on); $('bCam').setAttribute('aria-checked', String(on)); }
     $('bWatch').classList.toggle('on', !!game.watch); $('bWatch').setAttribute('aria-checked', String(!!game.watch));
     $('bWatchStop').hidden = !game.watch;
     $('muteIco').innerHTML = game.save.muted ? ICON_MUTED : ICON_SOUND;
@@ -360,6 +368,11 @@ export function createUI(game) {
     $('listTut').hidden = t !== 'kampagne';
     $('listBack').hidden = true;
   }
+  // Kapitelbild: vier Figuren des Kapitels, zwei blaue gegen zwei rote; noch gesperrte Kapitel nur als Schattenriss
+  const ART = { grundausbildung: ['krieger', 'ritter', 'drache', 'panzer'], burgen: ['ritter', 'grenadier', 'koenig', 'schuetze'], rom: ['roemer', 'schuetze', 'elefant', 'wolf'], wildnis: ['wolf', 'baer', 'elefant', 'krokodil'],
+    akademie: ['magier', 'hexe', 'zyklop', 'phoenix'], vampire: ['vampir', 'geist', 'ghul', 'vampir'], modern: ['soldat', 'mg', 'panzer', 'heli'], finale: ['koenig', 'panzer', 'drache', 'troll'], schrott: ['minibot', 'laserbot', 'mega', 'tesla'], urzeit: ['hoehle', 'mammut', 'rex', 'raptor'] };
+  const chapterArt = c => { const own = (ART[c.id] || []).filter(k => UNITS[k]); return own.length ? own : [...new Set(c.levels.flatMap(l => l.units || []))].filter(k => UNITS[k]).slice(0, 4); };
+  const bigs = {}, big = (k, i) => bigs[k + i] || (bigs[k + i] = iconURL(k, 112, TEAM_KEYS.indexOf(i ? 'rot' : 'blau')));
   function openChapters(t = listTab) {
     if (t === 'eigene') { openCustomList(); listTabs('eigene'); return; }
     if (t === 'erfolge') { openAchievements(game); listTabs('erfolge'); return; }
@@ -383,7 +396,7 @@ export function createUI(game) {
         : !open ? `<span class="tag lock">${LOCK}${tr('Gesperrt')}</span>`
         : `<span class="prog"><i style="width:${(p.done / p.total * 100).toFixed(1)}%"></i></span>
            <span class="cnt"><b class="st">★</b> ${p.stars}/${p.maxStars} · ${tr('{a}/{b} geschafft', { a: p.done, b: p.total })}</span>`;
-      b.innerHTML = `<span class="no">${tr('Kapitel {i}', { i: ci + 1 })}</span><span class="nm">${esc(tr(c.n))}</span><span class="ds">${esc(tr(c.d))}</span><span class="foot">${state}</span>`;
+      b.innerHTML = `<span class="pics">${chapterArt(c).map((k, i) => `<img src="${big(k, i > 1 ? 1 : 0)}" alt="">`).join('')}</span><span class="no">${tr('Kapitel {i}', { i: ci + 1 })}</span><span class="nm">${esc(tr(c.n))}</span><span class="ds">${esc(tr(c.d))}</span><span class="foot">${state}</span>`;
       if (open) b.onclick = () => openChapter(c.id);
       g.append(b);
     });
@@ -467,7 +480,7 @@ export function createUI(game) {
     $('ovRes').hidden = false;
   }
 
-  function hideOverlays() { $('ovList').hidden = true; $('ovRes').hidden = true; $('ovBat').hidden = true; $('ovWelcome').hidden = true; document.body.classList.remove('bat-res'); closeLexicon(); }
+  function hideOverlays() { $('ovList').hidden = true; $('ovRes').hidden = true; $('ovBat').hidden = true; document.body.classList.remove('bat-res'); closeLexicon(); }
 
   function resetBattle() { stats.lostBlue = 0; stats.lostRed = 0; stats.heroK = 0; stats.heroType = null; stats.killers.clear(); }
 
@@ -490,6 +503,7 @@ export function createUI(game) {
   $('bSlow').onclick = () => game.toggleSlow();
   $('bClear').onclick = () => game.clear();
   $('bDice').onclick = () => game.dice();
+  $('bCam').onclick = () => game.toggleCam();   // Kampfkamera (27.12.)
   $('bWatch').onclick = () => game.toggleWatch();   // Zuschau-Modus (25.11.)
   // Tastenzeile (UX-Review 25.11.): aus, bis „?“ sie einschaltet; die Wahl bleibt gespeichert
   {
@@ -530,10 +544,7 @@ export function createUI(game) {
   $('resVideo').onclick = () => { $('ovRes').hidden = true; game.videoReplay(); };   // Video (25.11.)
   $('batVideo').onclick = () => game.videoReplay();
   $('replaySkip').onclick = () => game.endReplay();
-  $('welTut').onclick = () => { $('ovWelcome').hidden = true; game.startTutorial(); };
-  $('welSkip').onclick = () => { $('ovWelcome').hidden = true; game.skipTutorial(); };
   $('listTut').onclick = () => { $('ovList').hidden = true; game.startTutorial(); };
-  function showWelcome() { $('ovWelcome').hidden = false; }
   function replayBar(on, txt) { $('replayBar').hidden = !on; if (txt) $('replayTxt').textContent = txt; }
   function updateRanges() { const b = $('misRange'); b.classList.toggle('on', game.showRanges); b.setAttribute('aria-pressed', String(game.showRanges)); }
   // Auswertung schließen (Esc oder Klick daneben): das Schlachtfeld bleibt zu sehen, der Reiter "Schlacht" zeigt sie wieder
@@ -678,6 +689,6 @@ export function createUI(game) {
     refresh, toast, banner, closeBanner, showResult, openMissionList, openChapters, openChapter, openCustomList,
     renderUnits, updateCounts, updateMission, updateMode, updateControls, syncBrush, buildChips,
     hideOverlays, resetBattle, onEvent, openLexicon, closeLexicon, lexiconOpen: () => !$('ovLex').hidden,
-    killers: () => stats.killers, lostBlue: () => stats.lostBlue, showWelcome, replayBar, updateRanges,
+    killers: () => stats.killers, lostBlue: () => stats.lostBlue, replayBar, updateRanges,
   };
 }

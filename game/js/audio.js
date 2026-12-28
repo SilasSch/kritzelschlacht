@@ -19,22 +19,27 @@ import { UNITS } from './data.js';
 // Nahkampf: deren Ton kommt als sound-Ereignis direkt danach.
 export const IMPACT_SOUND_V = 320;
 const ARROWISH = new Set(['arrow', 'firearrow', 'pilum']);
+const ABILITY_VOICE = { drum: 'drum', howl: 'howl', shove: 'thud', grab: 'throw', herbs: 'heal', kingFall: 'toll' };
 export function eventSound(e) {
   switch (e.type) {
     case 'sound': return e.k;
     case 'land': return e.impact > IMPACT_SOUND_V ? 'impact' : 'land';
     case 'splash': return 'splash';
     case 'crash': return 'crash';
+    // Bisher stumme Treffer (Overhaul 27.12., gemessen mit allen Prüfszenen): Mauer, Blitz, Spucke, Steine, Flüche …
+    case 'wallHit': return e.broken ? 'crumble' : 'chip';
+    case 'poison': return 'fizzle';
+    case 'ability': return ABILITY_VOICE[e.k] || ABILITY_VOICE[e.kind] || null;
     case 'terrain': return e.kind === 'ash' ? 'sizzle' : null;
-    case 'hit': return ARROWISH.has(e.kind) ? 'thunk' : null;          // Pfeil/Pilum steckt im Ziel
-    case 'miss': return ARROWISH.has(e.kind) ? 'thwip' : e.kind === 'bullet' ? 'zing' : null;   // ... oder im Boden; Kugel: Querschläger (CHANCE)
+    case 'hit': return ARROWISH.has(e.kind) ? 'thunk' : e.kind === 'lightning' ? 'zap' : e.kind === 'spit' ? 'splat' : null;          // Pfeil/Pilum steckt im Ziel
+    case 'miss': return ARROWISH.has(e.kind) ? 'thwip' : e.kind === 'bullet' ? 'zing' : e.kind === 'rock' ? 'thud' : null;   // ... oder im Boden; Kugel: Querschläger (CHANCE)
     case 'ignite': return 'ignite';
     case 'burn': return 'crackle';
     case 'extinguish': return 'hiss';
     case 'heal': return 'heal';
     case 'charge': return e.horn ? 'horn' : null;
     case 'spell': return e.k === 'fizzle' ? 'fizzle' : null;
-    case 'vamp': return e.k === 'rise' ? 'rise' : null;
+    case 'vamp': return e.k === 'rise' ? 'rise' : e.k === 'bat' ? 'flutter' : null;
   }
   return null;
 }
@@ -103,9 +108,10 @@ const MIN_GAP = { pop: .07, scribble: .11, crackle: .25, heal: .3, hit: .055, cl
   shot: .05, thunk: .06, thwip: .09, land: .08, splash: .12, sizzle: .2, hiss: .2, horn: .8, notify: .6, ui: .05, rise: .4, ignite: .2,
   twang: .05, fire: .12, jet: .6, whistle: .3, sonic: .4, flare: .3,
   rifle: .045, mg: .045, sniper: .12, heliGun: .06, jetGun: .11, bhit: .05, bhitBig: .1, zing: .25, grenade: .15, drop: .15,
+  chip: .07, crumble: .09, zap: .07, splat: .1, drum: .16, howl: .8, flutter: .3, toll: 1, hover: .045,
   heave: .3, fireball: .15, spit: .1, fireTwang: .08, rocket: .12, cannon: .15, thump: .15 };
 // Häufige Töne (Massenkampf) leiser als seltene, damit Explosionen, Zauber und Tode einzelner Großer herausstechen
-const BUSY = { laser: .6, hit: .55, clink: .5, shot: .6, thunk: .55, thwip: .5, die: .7, dieBug: .5, land: .6, crackle: .5, ignite: .5,
+const BUSY = { chip: .5, crumble: .8, zap: .5, drum: .7, laser: .6, hit: .55, clink: .5, shot: .6, thunk: .55, thwip: .5, die: .7, dieBug: .5, land: .6, crackle: .5, ignite: .5,
   twang: .7, heal: .6, fire: .7, pop: .6, scribble: .55, rifle: .65, mg: .7, heliGun: .6, jetGun: .7, bhit: .5, zing: .6 };
 // Familien (Schüsse-Overhaul): die Dichte zählt über alle Töne einer Familie (viele verschiedene Gewehre zusammen werden
 // leiser, nicht nur viele gleiche), und je Familie klingen höchstens FAMILY_MAX Stimmen gleichzeitig
@@ -183,6 +189,12 @@ export function createAudio() {
         audio.init();
         audio.play(b.getAttribute('role') === 'tab' || b.closest('.tabs, .seg') ? 'tab' : 'ui');
       });
+      let over = null;   // Papierrascheln beim Zeigen auf einen Knopf (nur Maus, nur wenn der Ton schon läuft)
+      root.addEventListener('pointerover', ev => {
+        const b = ev.pointerType === 'mouse' && ev.target.closest ? ev.target.closest('button') : null;
+        if (b === over) return; over = b;
+        if (b && !b.disabled) audio.play('hover');
+      });
     },
     // k: Stimme; o: { x, y, size, kind } (alles optional)
     play(k, o) {
@@ -212,7 +224,7 @@ export function createAudio() {
       while (rc.length && now - rc[0] > .4) rc.shift();
       rc.push(now);
       const dens = (BUSY[k] || 1) / (1 + .6 * (rc.length - 1));
-      const ui = k === 'ui' || k === 'tab' || k === 'go' || k === 'notify' || k === 'pop' || k === 'scribble' || k === 'win' || k === 'lose';
+      const ui = k === 'ui' || k === 'hover' || k === 'tab' || k === 'go' || k === 'notify' || k === 'pop' || k === 'scribble' || k === 'win' || k === 'lose';
       const sp = ui ? { pan: 0, gain: 1 } : spatial(cam, o && o.x, o && o.y);
       if (k === 'pop') { popStep = now - popT < .4 ? Math.min(popStep + 1, POP_SCALE.length - 1) : 0; popT = now; }
       const v = voice(ui ? uiBus : sfxBus, sp.pan, sp.gain * dens, now + (ui ? 0 : Math.random() * .012));
@@ -344,7 +356,8 @@ export function createAudio() {
       osc(v, 'triangle', f * 2, f * 2, .05, .03);
     },
     scribble(v, o) { (SCRIB[o.kind] || SCRIB.radierer)(v); },
-    ui(v) { osc(v, 'sine', v.f(1200, .05), 900, .035, .04); },
+    ui(v) { noise(v, 'bandpass', v.f(1900, .1), 900, .045, .075, { q: 1.1 }); osc(v, 'sine', v.f(320, .06), 190, .05, .06); },   // Papier und Tischplatte
+    hover(v) { noise(v, 'bandpass', v.f(3300, .12), 2300, .03, .016, { q: 1.2 }); },   // Fingerspitze auf Papier
     tab(v) { osc(v, 'sine', v.f(660, .02), 660, .05, .045); osc(v, 'sine', v.f(990, .02), 990, .07, .04, { dt: .045 }); },
     // Online-Hinweis (Gegner will Revanche, ist fertig …): weiche Glocke, zwei oder drei Töne aufwärts
     notify(v, o) {
@@ -390,6 +403,19 @@ export function createAudio() {
       notes(v, 'sawtooth', [[233, 0, .25], [349, .22, .55, 1.15]], .032, { lp: 1100, a: .04, glide: 1.003 });
       v.wet(.4);
     },
+
+    chip(v) { noise(v, 'bandpass', v.f(2300, .2), 1300, .03, .055, { q: 2 }); osc(v, 'triangle', v.f(520, .2), 300, .035, .03); },
+    crumble(v) { // Mauer bricht: dumpfer Stoß, dann rollen Steine nach
+      osc(v, 'sine', v.f(95, .15), 42, .22, .13); noise(v, 'lowpass', 900, 220, .3, .10);
+      for (let i = 0; i < 5; i++) noise(v, 'bandpass', v.f(900, .4), 500, .04, .05 * Math.random() + .02, { dt: .06 + Math.random() * .32, q: 2 });
+      v.wet(.15);
+    },
+    zap(v) { osc(v, 'sawtooth', v.f(1500, .3), 240, .07, .028, { lp: 3000 }); crackle(v, 4, .07, .05); },
+    splat(v) { noise(v, 'bandpass', v.f(900, .2), 420, .08, .06, { q: 1.5 }); osc(v, 'sine', v.f(420, .2), 170, .06, .035); },
+    drum(v) { osc(v, 'sine', v.f(150, .06), 78, .16, .12); noise(v, 'bandpass', v.f(420, .1), 260, .05, .05); },
+    howl(v) { osc(v, 'sine', v.f(330, .05), 560, .4, .035, { a: .1 }); osc(v, 'sine', v.f(560, .04), 370, .7, .035, { dt: v.d(.38), a: .05, vib: [5, 7] }); v.wet(.5); },
+    flutter(v) { for (let i = 0; i < 6; i++) noise(v, 'bandpass', v.f(1100, .2), 700, .03, .035, { dt: v.d(i * .05), q: 1.3 }); },
+    toll(v) { metal(v, 196 * rate, 1.6, .07, [1, 2.4, 3.9]); v.wet(.6); },
 
     /* Fernkampf */
     twang(v) { // Bogensehne + Schwirren
